@@ -30,6 +30,7 @@ import {
 import CopyButton from "../components/CopyButton";
 
 import {
+  addGuestInquiry,
   declineGuestInquiry,
   getGuestInquiries,
   markGuestInquiryConverted,
@@ -693,6 +694,102 @@ function RequestCard({
 }
 
 
+const ADD_INQUIRY_FIELDS = [
+  { name: "organizationName", label: "Group Name", required: true },
+  { name: "contactName", label: "Primary Contact", required: true },
+  { name: "email", label: "Email", type: "email", required: true },
+  { name: "phone", label: "Phone", type: "tel", required: true },
+  { name: "startDate", label: "Arrival Date", type: "date", required: true },
+  { name: "endDate", label: "Departure Date", type: "date", required: true },
+  { name: "arrivalTime", label: "Arrival Time", type: "time" },
+  { name: "departureTime", label: "Departure Time", type: "time" },
+  { name: "approxTotalGuests", label: "Estimated Guests", type: "number", required: true },
+  { name: "mailingAddress", label: "Mailing Address" },
+];
+
+
+// For inquiries that arrive by phone, email or in person. Saved as a New Request.
+function AddInquiryModal({ onClose, onSaved }) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+
+    setIsSaving(true);
+    setError("");
+
+    try {
+      await addGuestInquiry(fields);
+      onSaved(fields.organizationName);
+    } catch (saveError) {
+      setError(saveError.message);
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="guest-request-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isSaving) onClose();
+      }}
+    >
+      <form className="guest-request-modal" role="dialog" aria-modal="true" aria-labelledby="add-inquiry-title" onSubmit={submit}>
+        <header>
+          <div>
+            <h2 id="add-inquiry-title">Add Inquiry</h2>
+            <p>For a request that came in by phone, email or in person. It joins New Requests.</p>
+          </div>
+
+          <button type="button" className="guest-request-modal-close" onClick={onClose} disabled={isSaving} aria-label="Close">
+            <FaTimes />
+          </button>
+        </header>
+
+        <div className="guest-request-modal-body">
+          <section className="guest-request-decline-box guest-request-add-box">
+            {ADD_INQUIRY_FIELDS.map((field) => (
+              <label key={field.name}>
+                <span>
+                  {field.label}
+                  {field.required ? " *" : ""}
+                </span>
+                <input name={field.name} type={field.type || "text"} required={field.required} min={field.type === "number" ? 1 : undefined} />
+              </label>
+            ))}
+
+            <label className="guest-request-add-wide">
+              <span>Notes</span>
+              <textarea name="notes" rows="3" placeholder="Retreat type, meals, activities, anything else they mentioned." />
+            </label>
+          </section>
+
+          {error && (
+            <div className="guest-request-banner guest-request-banner-error" role="alert">
+              <FaExclamationTriangle />
+              <span>{error}</span>
+            </div>
+          )}
+        </div>
+
+        <footer className="guest-request-modal-footer">
+          <button type="button" className="guest-request-secondary-button" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </button>
+
+          <button type="submit" className="guest-request-primary-button" disabled={isSaving}>
+            <FaInbox />
+            {isSaving ? "Saving..." : "Save Inquiry"}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
+
+
 /*
   The tutorial's fictional inquiries (tutorial/inquiryDemo.js) run through a
   second copy of the same screen. The real one stays mounted but hidden, so
@@ -767,6 +864,8 @@ function GuestInquiriesScreen({
     actionError,
     setActionError,
   ] = useState("");
+
+  const [showAddInquiry, setShowAddInquiry] = useState(false);
 
 
   // The fictional screen never reads real requests.
@@ -1173,17 +1272,37 @@ function GuestInquiriesScreen({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={
-              demo ? undefined : loadGuestInquiries
-            }
-          >
-            <FaSyncAlt />
-            Refresh
-          </button>
+          <div className="guest-request-workflow-actions">
+            {!demo && (
+              <button type="button" onClick={() => setShowAddInquiry(true)}>
+                <FaInbox />
+                Add Inquiry
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={
+                demo ? undefined : loadGuestInquiries
+              }
+            >
+              <FaSyncAlt />
+              Refresh
+            </button>
+          </div>
         </div>
       </article>
+
+      {showAddInquiry && (
+        <AddInquiryModal
+          onClose={() => setShowAddInquiry(false)}
+          onSaved={(groupName) => {
+            setShowAddInquiry(false);
+            setActionMessage(`${groupName} was added to New Requests.`);
+            loadGuestInquiries();
+          }}
+        />
+      )}
 
 
       <div className="guest-request-board" data-tutorial-target="inquiry-board">

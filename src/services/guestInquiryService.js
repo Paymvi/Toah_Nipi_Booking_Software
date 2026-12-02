@@ -26,6 +26,19 @@ export async function getGuestInquiries() {
 }
 
 
+// Staff-entered inquiries (phone, email, walk-in) go through the public form's endpoint, so they get the same server checks.
+export async function addGuestInquiry(fields) {
+  const { data, error } = await supabase.functions.invoke("submit-guest-inquiry", { body: fields });
+
+  if (error) {
+    const reason = await error.context?.json?.().catch(() => null);
+    throw new Error(reason?.error || error.message || "The inquiry could not be saved.");
+  }
+
+  return data;
+}
+
+
 export async function declineGuestInquiry(
   inquiryId,
   reason = ""

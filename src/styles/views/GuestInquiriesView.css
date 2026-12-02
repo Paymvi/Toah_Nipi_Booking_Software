@@ -148,7 +148,7 @@
   line-height: 1.4;
 }
 
-.guest-request-workflow-note > button {
+.guest-request-workflow-actions button {
   flex: 0 0 auto;
   min-height: 2rem;
   display: inline-flex;
@@ -166,9 +166,15 @@
   cursor: pointer;
 }
 
-.guest-request-workflow-note > button:hover {
+.guest-request-workflow-actions button:hover {
   border-color: var(--n-violet-line, #cbc5eb);
   color: var(--n-violet-text, #443a9c);
+}
+
+.guest-request-workflow-note > .guest-request-workflow-actions {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* =========================================================
@@ -950,6 +956,34 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Add Inquiry form: the decline box's label/field look, neutral colors, two columns. */
+.guest-request-add-box {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-color: var(--n-line-2, #e4e8ee);
+}
+
+.guest-request-add-box input,
+.guest-request-add-box textarea {
+  min-height: 2.25rem;
+  padding: 0.438rem 0.688rem;
+  border: 1px solid var(--n-line-2, #dfe4ec);
+  border-radius: 0.5rem;
+  background: var(--n-surface, #ffffff);
+  color: var(--n-text, #3f424a);
+  font: inherit;
+  font-size: 0.917rem;
+}
+
+.guest-request-add-box .guest-request-add-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .guest-request-add-box {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* =========================================================
