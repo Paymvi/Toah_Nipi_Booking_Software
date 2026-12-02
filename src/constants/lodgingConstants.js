@@ -63,7 +63,7 @@ export const LODGING_BUILDINGS = Object.freeze([
     calendarGroup: "hebron",
     aliases: ["hebron 3rd floor", "hebron third floor", "hebron 3rd", "hebron third"],
     floors: [
-      { key: "Third", label: "Third Floor", rooms: rooms("lodgingHebron", "Third", "Third Floor", [1, 2, 3, 4]) },
+      { key: "Third", label: "Third Floor", rooms: rooms("lodgingHebron", "Third", "Third Floor", [1, 2, 3, 4, 5]) },
     ],
   },
   {

@@ -337,7 +337,7 @@ as $$
         'lodgingBethelLowerRoom11', 'lodgingBethelLowerRoom7', 'lodgingBethelLowerRoom8',
         'lodgingBethelLowerRoom9', 'lodgingBethelLowerRoom10', 'lodgingHebronThird',
         'lodgingHebronThirdRoom1', 'lodgingHebronThirdRoom2', 'lodgingHebronThirdRoom3',
-        'lodgingHebronThirdRoom4', 'lodgingHebronBunks', 'lodgingHebronBunksMens',
+        'lodgingHebronThirdRoom4', 'lodgingHebronThirdRoom5', 'lodgingHebronBunks', 'lodgingHebronBunksMens',
         'lodgingHebronBunksWomens', 'lodgingDothan', 'lodgingDothanUpperRoom1', 'lodgingDothanUpperRoom2',
         'lodgingDothanMiddleRoom3', 'lodgingDothanMiddleRoom4', 'lodgingDothanMiddleRoom5',
         'lodgingDothanMiddleRoom6', 'lodgingAjalon', 'lodgingCapernaum', 'lodgingGuestHouse',

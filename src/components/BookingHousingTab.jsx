@@ -826,6 +826,8 @@ export default function BookingHousingTab({
             housingValues.lodgingHebronThirdRoom3 || "",
           lodgingHebronThirdRoom4:
             housingValues.lodgingHebronThirdRoom4 || "",
+          lodgingHebronThirdRoom5:
+            housingValues.lodgingHebronThirdRoom5 || "",
       lodgingHebronBunks:
         housingValues.lodgingHebronBunks || "",
       lodgingHebronBunksMens:
