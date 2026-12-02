@@ -18,6 +18,7 @@ import { getBookingOpenProps } from "../utils/bookingOpenProps";
 import { toDateKey, usePropertyToday } from "../utils/propertyToday";
 import { getWeekEventSegments } from "../utils/calendarLanes";
 import { formatDateRange } from "../utils/dateUtils";
+import { getBookingLodgingDisplayText } from "../utils/lodgingUtils";
 
 
 function getCalendarWeeks(calendarCells) {
@@ -137,7 +138,8 @@ export default function BookingCalendar({
               const roomText =
                 typeof getRoomText === "function"
                   ? getRoomText(segment.inquiry)
-                  : segment.inquiry.roomName || "Unassigned";
+                  // roomName stays "Unassigned" on new bookings; lodging lives in buildingsRooms.
+                  : getBookingLodgingDisplayText(segment.inquiry);
 
               // Shared label: ordinary bookings read "Booked" (AUDIT-020).
               const displayState =

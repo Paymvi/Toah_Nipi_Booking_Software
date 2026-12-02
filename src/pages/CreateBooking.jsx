@@ -2383,11 +2383,14 @@ export default function CreateBooking({
             : "No",
 
         // Once Housing owns lodging the label follows the summary (AUDIT-007).
+        // New bookings take the summary too, so no reader sees "Unassigned" beside real lodging.
         roomName:
-          existingBooking && isHousingAuthoritative(existingBooking)
+          !existingBooking ||
+          isHousingAuthoritative(existingBooking) ||
+          !existingBooking.roomName ||
+          existingBooking.roomName === "Unassigned"
             ? lodgingSummary || "Unassigned"
-            : existingBooking?.roomName ||
-              "Unassigned",
+            : existingBooking.roomName,
 
         buildingsRooms:
           lodgingSummary,
