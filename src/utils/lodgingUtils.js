@@ -224,10 +224,17 @@ export function getBookingCalendarGroups(booking) {
 
 // Text for the Overview and the Housing tab reference note.
 export function getBookingLodgingDisplayText(booking) {
-  if (isHousingAuthoritative(booking)) {
-    return String(booking?.buildingsRooms || "").trim() || "Unassigned";
-  }
-  return getLegacyLodgingText(booking) || "Unassigned";
+  const text = isHousingAuthoritative(booking)
+    ? String(booking?.buildingsRooms || "").trim()
+    : getLegacyLodgingText(booking);
+  // Saved counts with no summary text still name their buildings, as the Lodging Calendar does.
+  return (
+    text ||
+    getBookingLodgingAssignments(booking)
+      .map((entry) => (entry.count ? `${entry.label}: ${entry.count}` : entry.label))
+      .join("; ") ||
+    "Unassigned"
+  );
 }
 
 /* ---------------------------------------------------------
