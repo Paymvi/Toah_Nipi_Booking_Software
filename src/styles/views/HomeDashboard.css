@@ -409,6 +409,12 @@
   flex-direction: column;
 }
 
+.home-dashboard-attention-bookings {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0 0.5rem 1.5rem;
+}
+
 .home-dashboard-attention-item {
   width: 100%;
   min-height: 4.875rem;

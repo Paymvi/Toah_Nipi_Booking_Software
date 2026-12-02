@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaBars,
@@ -606,6 +606,8 @@ export default function Dashboard() {
   );
   const [isDashboardPeriodDialogOpen, setIsDashboardPeriodDialogOpen] =
     useState(false);
+
+  const [openAttentionItemId, setOpenAttentionItemId] = useState(null);
 
   const toggleDashboardActionCenter = () => {
     const isExpanded = !isDashboardActionCenterExpanded;
@@ -1640,9 +1642,6 @@ export default function Dashboard() {
   const dashboardNinetyDaysOut =
     addDays(dashboardToday, 90);
 
-  const dashboardNinetyDaysAgo =
-    addDays(dashboardToday, -90);
-
   /*
     An inquiry converted into a staff booking stays in the table; the
     staff booking (sourceInquiryId) represents it, as in the Pipeline.
@@ -1733,29 +1732,6 @@ export default function Dashboard() {
       0
     );
 
-  const dashboardMissingDates =
-    dashboardActiveBookings.filter(
-      (booking) => {
-        if (booking.startDate) {
-          return false;
-        }
-
-        // No genuine inquiry date means the record is not "recent".
-        const inquiryDate =
-          getDashboardHomeBookingDate(
-            getBookingInquiryDateValue(
-              booking
-            )
-          );
-
-        return (
-          inquiryDate &&
-          inquiryDate >=
-            dashboardNinetyDaysAgo
-        );
-      }
-    );
-
   const dashboardHousingNeedsAttention =
     dashboardScheduledBookings.filter(
       (booking) => {
@@ -1807,38 +1783,33 @@ export default function Dashboard() {
       }
     );
 
+  // Bookings only: inquiries are followed up from the Inquiry spreadsheet.
   const dashboardAttentionItems = [
-    {
-      id: "dates",
-      title: "Missing retreat dates",
-      description:
-        "Recent active inquiries from the last 90 days still need dates.",
-      count: dashboardMissingDates.length,
-      tone: "gold",
-      icon: FaCalendarAlt,
-      view: INQUIRY_SPREADSHEET_VIEW_NAME,
-    },
     {
       id: "housing",
       title: "Lodging not assigned",
       description:
         "Upcoming groups in the next 90 days still need housing.",
+      bookings: dashboardHousingNeedsAttention,
       count:
         dashboardHousingNeedsAttention.length,
       tone: "blue",
       icon: FaBed,
-      view: "Lodging Calendar",
+      tab: "Housing",
+      where: "Assign rooms in the Housing tab",
     },
     {
       id: "guests",
       title: "Guest counts missing",
       description:
         "Upcoming groups are missing a recorded group size.",
+      bookings: dashboardGuestCountsMissing,
       count:
         dashboardGuestCountsMissing.length,
       tone: "purple",
       icon: FaUsers,
-      view: SPREADSHEET_VIEW_NAME,
+      tab: "Details",
+      where: "Add Guest Count in the Details tab",
     },
     // Contract, deposit and insurance progress is tracked in Portal Admin.
   ];
@@ -3673,15 +3644,18 @@ export default function Dashboard() {
                         {dashboardVisibleAttentionItems.map(
                           (item) => {
                             const Icon = item.icon;
+                            const isOpen =
+                              openAttentionItemId === item.id;
 
                             return (
+                              <Fragment key={item.id}>
                               <button
                                 className={`home-dashboard-attention-item home-dashboard-attention-${item.tone}`}
                                 type="button"
-                                key={item.id}
+                                aria-expanded={isOpen}
                                 onClick={() =>
-                                  handleActiveViewChange(
-                                    item.view
+                                  setOpenAttentionItemId(
+                                    isOpen ? null : item.id
                                   )
                                 }
                               >
@@ -3702,8 +3676,54 @@ export default function Dashboard() {
                                   {item.count}
                                 </span>
 
-                                <FaChevronRight className="home-dashboard-attention-arrow" />
+                                <FaChevronDown className="home-dashboard-attention-arrow" />
                               </button>
+
+                              {isOpen && (
+                                <div className="home-dashboard-attention-bookings">
+                                  {item.bookings.map((booking) => {
+                                    const startDate =
+                                      getDashboardHomeBookingDate(
+                                        booking.startDate
+                                      );
+
+                                    return (
+                                      <button
+                                        className="home-dashboard-today-row"
+                                        type="button"
+                                        key={booking.id}
+                                        onClick={() => {
+                                          openBookingDetail(
+                                            booking,
+                                            "Dashboard"
+                                          );
+                                          setBookingDetailTab(
+                                            item.tab
+                                          );
+                                        }}
+                                      >
+                                        <span className="home-dashboard-today-copy">
+                                          <strong>
+                                            {booking.organizationName ||
+                                              "Unnamed Organization"}
+                                          </strong>
+                                          <small>
+                                            {startDate?.toLocaleDateString(
+                                              "en-US",
+                                              { month: "short", day: "numeric" }
+                                            )}
+                                            {" · "}
+                                            {item.where}
+                                          </small>
+                                        </span>
+
+                                        <FaChevronRight className="home-dashboard-attention-arrow" />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                              </Fragment>
                             );
                           }
                         )}
