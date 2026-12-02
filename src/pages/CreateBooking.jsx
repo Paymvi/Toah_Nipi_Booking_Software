@@ -28,6 +28,7 @@ import {
   buildLodgingSummary as buildSharedLodgingSummary,
 } from "../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../utils/masterImportMerge";
+import { formatMealTime, normalizeServiceTime } from "../utils/mealPlan";
 
 import {
   parseDesiredDateRange,
@@ -619,8 +620,39 @@ function getNumberOfNightsBetweenDates(
   );
 }
 
+/*
+  Typed time box. The native time input rejected "3pm" (it left the
+  minutes blank and the browser blocked saving), so this accepts 3pm,
+  3:30 pm or 15:00, stores HH:MM, and shows 3:00 PM.
+*/
+function TimeField({ value, onChange, ...rest }) {
+  const [draft, setDraft] = useState(null);
+  const shown = draft ?? (normalizeServiceTime(value) ? formatMealTime(value) : value || "");
+
+  return (
+    <input
+      {...rest}
+      type="text"
+      placeholder="e.g. 3pm"
+      value={shown}
+      onChange={(event) => {
+        const typed = event.target.value;
+        setDraft(typed);
+        onChange(normalizeServiceTime(typed) || typed.trim());
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
+
 function validateRequiredBookingFields(formData) {
   const errors = [];
+
+  for (const [field, label] of [["arrivalTime", "Arrival"], ["departureTime", "Departure"]]) {
+    if (formData[field] && !normalizeServiceTime(formData[field])) {
+      errors.push(`${label} time "${formData[field]}" isn't a time we recognise. Try 3pm, 3:30 pm or 15:00.`);
+    }
+  }
 
   if (!formData.organizationName.trim()) {
     errors.push("Guest Group Name is required.");
@@ -2921,11 +2953,10 @@ export default function CreateBooking({
                       <label className="rental-field">
                         <span>Time</span>
 
-                        <input
-                          type="time"
+                        <TimeField
                           name="arrivalTime"
                           value={formData.arrivalTime}
-                          onChange={handleChange}
+                          onChange={(value) => handleChange({ target: { name: "arrivalTime", value } })}
                         />
                       </label>
 
@@ -2957,11 +2988,10 @@ export default function CreateBooking({
                       <label className="rental-field">
                         <span>Time</span>
 
-                        <input
-                          type="time"
+                        <TimeField
                           name="departureTime"
                           value={formData.departureTime}
-                          onChange={handleChange}
+                          onChange={(value) => handleChange({ target: { name: "departureTime", value } })}
                         />
                       </label>
 
@@ -3981,15 +4011,10 @@ export default function CreateBooking({
                         }
                       />
 
-                      <input
-                        type="time"
+                      <TimeField
                         value={activity.time}
-                        onChange={(event) =>
-                          handleActivityChange(
-                            index,
-                            "time",
-                            event.target.value
-                          )
+                        onChange={(value) =>
+                          handleActivityChange(index, "time", value)
                         }
                       />
 
@@ -4120,15 +4145,10 @@ export default function CreateBooking({
                         }
                       />
 
-                      <input
-                        type="time"
+                      <TimeField
                         value={facility.time}
-                        onChange={(event) =>
-                          handleFacilityChange(
-                            index,
-                            "time",
-                            event.target.value
-                          )
+                        onChange={(value) =>
+                          handleFacilityChange(index, "time", value)
                         }
                       />
 
