@@ -131,7 +131,7 @@ export const TUTORIAL_TARGETS = {
   "calendar-view-year": "Year button",
   "calendar-week-controls": "week controls",
   "calendar-year-view": "year overview",
-  "calendar-exceptions": "Also show options",
+  "calendar-exceptions": "Show cancelled toggle",
   "calendar-agenda": "agenda list",
   "calendar-agenda-booking": "group in the agenda",
   "calendar-grid": "month calendar",

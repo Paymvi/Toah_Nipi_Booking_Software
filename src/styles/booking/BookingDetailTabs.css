@@ -1499,6 +1499,19 @@
   background: var(--n-red-bg, #fbe6e6);
 }
 
+.booking-cancelled-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--n-red-line, #e2bcbc);
+  border-radius: 0.5rem;
+  background: var(--n-red-bg, #fdeeee);
+  color: var(--n-red-text, #a03a3a);
+  font-weight: 700;
+}
+
 /* =========================================================
    INCIDENT NOTES
 ========================================================= */

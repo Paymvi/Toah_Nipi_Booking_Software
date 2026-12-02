@@ -244,8 +244,8 @@ export default function CalendarView({
   const propertyToday = usePropertyToday();
 
   /*
-    Ordinary bookings and inquiries always show. Cancelled, waitlisted and
-    archived records each have a toggle, off by default (Q-005).
+    Ordinary bookings, inquiries and waitlisted groups always show.
+    Cancelled records have a toggle, off by default; archived visits never show.
     An inquiry that became a booking is shown once, as the booking.
     The toggles are remembered per browser.
   */
@@ -512,8 +512,6 @@ export default function CalendarView({
         </div>
 
         <fieldset className="calendar-exception-toggles" data-tutorial-target="calendar-exceptions">
-          <legend>Also show</legend>
-
           {CALENDAR_EXCEPTION_TOGGLES.map((toggle) => (
             <label key={toggle.key}>
               <input
@@ -630,7 +628,9 @@ export default function CalendarView({
                         <div
                           className={`calendar-week-event ${getCalendarEventColor(
                             inquiry.status
-                          )}`}
+                          )} ${
+                            getCalendarVisibilityKey(inquiry) === "cancelled" ? "is-cancelled-event" : ""
+                          }`}
                           key={`${inquiry.id}-${day.date.toISOString()}`}
                           {...getBookingOpenProps(inquiry, onOpenBooking)}
                         >
@@ -863,7 +863,9 @@ export default function CalendarView({
           <div className="calendar-agenda-list">
             {visibleAgendaItems.map((inquiry) => (
               <div
-                className="calendar-agenda-card"
+                className={`calendar-agenda-card ${
+                  getCalendarVisibilityKey(inquiry) === "cancelled" ? "is-cancelled-event" : ""
+                }`}
                 key={inquiry.id}
                 data-tutorial-target="calendar-agenda-booking"
                 {...getBookingOpenProps(inquiry, onOpenBooking)}

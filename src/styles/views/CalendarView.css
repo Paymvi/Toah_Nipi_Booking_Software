@@ -1783,3 +1783,14 @@
     padding: 0 1rem;
   }
 }
+
+/* Cancelled records, shown only when the "Cancelled" toggle is on. */
+.is-cancelled-event {
+  opacity: 0.6;
+}
+
+.calendar-span-event.is-cancelled-event > span,
+.calendar-week-event.is-cancelled-event strong,
+.calendar-agenda-card.is-cancelled-event strong {
+  text-decoration: line-through;
+}

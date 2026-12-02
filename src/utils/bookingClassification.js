@@ -227,24 +227,23 @@ export function countsInReports(booking) {
 }
 
 /*
-  Calendars (Q-005): ordinary bookings and inquiries show by default.
-  Cancelled, waitlisted and archived records each have a toggle. Hosting
-  is never passed to the guest calendars; the Hosting calendars show it.
+  Calendars (Q-005): ordinary bookings, inquiries and waitlisted groups
+  always show. Cancelled records have a toggle; archived visits never show.
+  Hosting is never passed to the guest calendars; the Hosting calendars show it.
 */
 export const CALENDAR_EXCEPTION_TOGGLES = Object.freeze([
-  { key: "cancelled", label: "Cancelled" },
-  { key: "waitlist", label: "Waitlist" },
-  { key: "archive", label: "Archived visits" },
+  { key: "cancelled", label: "Show cancelled" },
 ]);
 
 export function getCalendarVisibilityKey(booking) {
   const { key } = getBookingDisplayState(booking);
-  return key === "booked" || key === "inquiry" || key === "host" ? "" : key;
+  return key === "cancelled" || key === "archive" ? key : "";
 }
 
 export function isVisibleOnCalendar(booking, shownExceptions = {}) {
   const key = getCalendarVisibilityKey(booking);
-  return key === "" || Boolean(shownExceptions[key]);
+  // Only listed toggles count, so an old saved "archive: true" no longer shows archives.
+  return key === "" || (CALENDAR_EXCEPTION_TOGGLES.some((toggle) => toggle.key === key) && Boolean(shownExceptions[key]));
 }
 
 // Dashboard home and Jobs: work belongs to bookings that are going ahead.

@@ -152,6 +152,8 @@ export default function BookingCalendar({
                       ? "calendar-span-event-large"
                       : "calendar-span-event-preview"
                   } ${colorClass} ${
+                    displayState.key === "cancelled" ? "is-cancelled-event" : ""
+                  } ${
                     segment.startsHere
                       ? "calendar-span-start"
                       : "calendar-span-continues-before"

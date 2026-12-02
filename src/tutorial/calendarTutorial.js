@@ -107,8 +107,8 @@ const SECTIONS = [
   {
     id: "read",
     title: "Read the calendar and open a booking",
-    description: "Read the bars and the agenda, show cancelled or waitlisted groups, and open a booking from the calendar.",
-    keywords: ["agenda", "bar", "open", "cancelled", "waitlist", "archived", "also show"],
+    description: "Read the bars and the agenda, show cancelled groups, and open a booking from the calendar.",
+    keywords: ["agenda", "bar", "open", "cancelled", "show cancelled"],
     steps: [
       asPrep(openCalendar),
       asPrep(monthView),
@@ -120,7 +120,7 @@ const SECTIONS = [
       {
         id: "exceptions",
         target: "calendar-exceptions",
-        show: "Also show adds cancelled, waitlisted or archived records. The count shows how many there are this month.",
+        show: "Show cancelled adds cancelled bookings, struck through. The count shows how many there are this month.",
       },
       {
         id: "agenda",

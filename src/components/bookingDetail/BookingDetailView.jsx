@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { FaTrashAlt, FaArrowLeft, FaCog, FaConciergeBell, FaPen } from "react-icons/fa";
-import { getBookingDisplayState, isStaffBookingRecord } from "../../utils/bookingClassification";
+import { FaTrashAlt, FaArrowLeft, FaBan, FaCog, FaConciergeBell, FaPen, FaUndo } from "react-icons/fa";
+import {
+  applyBookingClassification,
+  getBookingClassificationValue,
+  getBookingDisplayState,
+  isStaffBookingRecord,
+} from "../../utils/bookingClassification";
 import BookingHousingTab from "../BookingHousingTab";
 import BookingStaffAssignmentsTab from "../BookingStaffAssignmentsTab";
 import CreateBooking from "../../pages/CreateBooking";
@@ -70,6 +75,24 @@ export default function BookingDetailView({
       getBookingDisplayState(booking).label
     );
 
+  const classification = getBookingClassificationValue(booking);
+  const isCancelled = classification === "cancelled";
+
+  // Same write as choosing Cancelled / Booked in the Edit form's classification control.
+  const toggleCancelled = async () => {
+    const message = isCancelled
+      ? `Reinstate "${booking.organizationName}" as a booking?`
+      : `Cancel "${booking.organizationName}"?
+
+The booking is kept and can be reinstated later.`;
+    if (!window.confirm(message)) return;
+    try {
+      await onSaveBooking(applyBookingClassification(booking, isCancelled ? "booked" : "cancelled"));
+    } catch (error) {
+      console.error("Could not change cancellation:", error);
+    }
+  };
+
   const isOverviewTab = activeTab === "Overview";
   const isCompactOverview = isOverviewTab;
 
@@ -85,6 +108,13 @@ export default function BookingDetailView({
         .join(" ")}
             data-tutorial-target="booking-profile"
     >
+      {isCancelled && (
+        <div className="booking-cancelled-banner" role="status">
+          <FaBan aria-hidden="true" />
+          This booking is cancelled.
+        </div>
+      )}
+
       <header className="booking-profile-header">
         <button
           className="secondary-dashboard-button booking-profile-back-button"
@@ -112,6 +142,17 @@ export default function BookingDetailView({
             <FaTrashAlt />
             Delete
           </button>
+          )}
+
+          {classification !== "archive" && (
+            <button
+              className="booking-profile-delete-button"
+              type="button"
+              onClick={toggleCancelled}
+            >
+              {isCancelled ? <FaUndo aria-hidden="true" /> : <FaBan aria-hidden="true" />}
+              {isCancelled ? "Reinstate" : "Cancel"}
+            </button>
           )}
 
           <button

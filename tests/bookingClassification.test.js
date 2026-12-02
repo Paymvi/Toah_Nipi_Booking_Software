@@ -76,9 +76,9 @@ test("calendar hides exceptional records unless their toggle is on", () => {
   assert.equal(isVisibleOnCalendar(inquiry), true);
   assert.equal(isVisibleOnCalendar(cancelled), false);
   assert.equal(isVisibleOnCalendar(cancelled, { cancelled: true }), true);
-  assert.equal(isVisibleOnCalendar(waitlist), false);
+  assert.equal(isVisibleOnCalendar(waitlist), true);
   assert.equal(isVisibleOnCalendar(archive), false);
-  assert.equal(isVisibleOnCalendar(archive, { archive: true }), true);
+  assert.equal(isVisibleOnCalendar(archive, { archive: true }), false);
   // Hosting is filtered before the guest calendars; on the Hosting calendars it simply shows.
   assert.equal(getCalendarVisibilityKey(host), "");
 });
