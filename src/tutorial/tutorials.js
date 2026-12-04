@@ -9,7 +9,7 @@
      target      id, or a list of ids (the first one on screen is used)
      show        what this does
      demoClick   the gnome clicks the target. Only for navigation, tabs, view
-                 switches and Edit Entry (unlocks fields): never saves,
+                 switches: never saves,
                  submits or deletes. Needs done. It is passed over when
                  already done (e.g. already on /form), and the click is left
                  out when reached with Back, so Back never undoes what it opened.
@@ -108,7 +108,6 @@ export const TUTORIAL_TARGETS = {
   "booking-overview-edit": "Edit Booking button",
   "booking-overview-main": "booking sections",
   "booking-edit-panel": "booking editor",
-  "booking-edit-entry": "Edit Entry button",
   "booking-edit-ready": "booking editor in edit mode",
   "booking-edit-actions": "Cancel and Save Changes buttons",
 

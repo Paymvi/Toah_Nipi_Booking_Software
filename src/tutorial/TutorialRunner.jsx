@@ -207,7 +207,7 @@ export default function TutorialRunner({ tutorial, startStep = 0, onStepChange, 
     }
   }
 
-  // Steps skipped on the way here (already done, e.g. Edit Entry on a Form booking) are skipped on the way back too.
+  // Steps skipped on the way here (already done) are skipped on the way back too.
   function getPreviousIndex() {
     let index = stepIndex - 1;
     while (index >= 0 && (skippedStepsRef.current.has(index) || steps[index].prep)) index -= 1;

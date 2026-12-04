@@ -243,12 +243,7 @@ The booking is kept and can be reinstated later.`;
 {activeTab === "Details" && (
   <div
     className="booking-details-tab-stack"
-    data-tutorial-target={
-      // The full form is editable straight away; the other editor needs Edit Entry.
-      isStaffBookingRecord(booking)
-        ? "booking-edit-panel booking-edit-ready"
-        : "booking-edit-panel"
-    }
+    data-tutorial-target="booking-edit-panel booking-edit-ready"
   >
 
     {isStaffBookingRecord(booking) ? (

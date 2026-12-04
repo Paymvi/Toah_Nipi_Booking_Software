@@ -6,7 +6,7 @@
 
   These run on real bookings (the first one on the Master Spreadsheet) and
   only look: every save is guarded, writeLock refuses writes at the network,
-  and the gnome only clicks navigation, tabs, Edit Entry and the Housing
+  and the gnome only clicks navigation, tabs and the Housing
   room breakdown. Field meanings are in tutorials.js.
 */
 
@@ -110,13 +110,6 @@ const SECTIONS = [
         demoClick: true,
       },
       {
-        id: "edit-entry",
-        target: "booking-edit-entry",
-        show: "For imported bookings, Edit Entry unlocks the fields. Bookings made with the Form are editable straight away.",
-        done: (ctx) => ctx.visible("booking-edit-ready"),
-        demoClick: true,
-      },
-      {
         id: "change-field",
         target: "booking-edit-panel",
         show: "Change any field here: dates, guest count, contacts, notes and more.",
@@ -126,7 +119,7 @@ const SECTIONS = [
         id: "save-or-discard",
         target: ["booking-edit-actions", "booking-form-save"],
         show:
-          "Save Changes stores the edit for everyone. If someone else saved this booking first, you'll be asked to reload so nothing is overwritten. Leaving the tab, or Cancel where shown, discards changes.",
+          "Save Changes stores the edit for everyone. If someone else saved this booking first, you'll be asked to reload so nothing is overwritten. Leaving the tab discards changes.",
       },
     ],
   },

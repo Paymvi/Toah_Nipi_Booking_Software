@@ -3,6 +3,7 @@ import {
   FaCalendarAlt,
   FaBed,
   FaBuilding,
+  FaCheckCircle,
   FaDollarSign,
   FaInfoCircle,
   FaUserPlus,
@@ -64,9 +65,9 @@ function BookingEditField({
   label,
   value,
   onChange,
-  isEditing,
   type = "text",
   multiline = false,
+  full = false,
   options,
   name,
   inputMode,
@@ -75,16 +76,19 @@ function BookingEditField({
   title,
   readOnlyReason = "",
 }) {
-  const canEdit = isEditing && !readOnlyReason;
+  const disabled = Boolean(readOnlyReason);
 
   return (
-    <label className="booking-edit-field">
-      <span>{label}</span>
+    <label className={`rental-field${full ? " rental-field-full" : ""}`}>
+      <span>
+        {label}
+        {readOnlyReason && <small>{readOnlyReason}</small>}
+      </span>
 
       {options ? (
         <select
           value={value || ""}
-          disabled={!canEdit}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         >
           {options.map((option) => {
@@ -101,8 +105,7 @@ function BookingEditField({
       ) : multiline ? (
         <textarea
           value={value || ""}
-          readOnly={!canEdit}
-          rows={4}
+          rows="3"
           onChange={(event) => onChange(event.target.value)}
         />
       ) : (
@@ -114,13 +117,9 @@ function BookingEditField({
           pattern={pattern}
           title={title}
           value={value || ""}
-          readOnly={!canEdit}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />
-      )}
-
-      {readOnlyReason && isEditing && (
-        <small className="booking-edit-field-note">{readOnlyReason}</small>
       )}
     </label>
   );
@@ -139,8 +138,8 @@ const BOOKING_EDIT_TRACKED_FIELDS = [
 ];
 
 export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
-  const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [wasSaved, setWasSaved] = useState(false);
   const housingIsAuthoritative = isHousingAuthoritative(booking);
   const housingReadOnlyReason = housingIsAuthoritative
     ? "Managed on the Housing tab."
@@ -148,25 +147,26 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
   const [formData, setFormData] = useState(() =>
     createBookingEditFormState(booking)
   );
+  const [savedFormJson, setSavedFormJson] = useState(() =>
+    JSON.stringify(createBookingEditFormState(booking))
+  );
 
-  // Another booking opened: start from its saved values, out of edit mode.
+  // Another booking opened: start from its saved values.
   const [formBookingId, setFormBookingId] = useState(booking.id);
   if (formBookingId !== booking.id) {
+    const nextFormData = createBookingEditFormState(booking);
     setFormBookingId(booking.id);
-    setFormData(createBookingEditFormState(booking));
-    setIsEditing(false);
+    setFormData(nextFormData);
+    setSavedFormJson(JSON.stringify(nextFormData));
+    setWasSaved(false);
   }
 
   const updateField = (fieldName, value) => {
+    setWasSaved(false);
     setFormData((currentData) => ({
       ...currentData,
       [fieldName]: value,
     }));
-  };
-
-  const handleCancel = () => {
-    setFormData(createBookingEditFormState(booking));
-    setIsEditing(false);
   };
 
   const handleSubmit = async (event) => {
@@ -256,7 +256,8 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
 
     try {
       await onSaveBooking(bookingToSave);
-      setIsEditing(false);
+      setSavedFormJson(JSON.stringify(formData));
+      setWasSaved(true);
     } catch {
       // The save handler already explained the failure; keep the edits on screen.
     } finally {
@@ -265,78 +266,56 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
   };
 
   return (
-    <form
-      className="booking-details-edit-card"
-      onSubmit={handleSubmit}
-      data-tutorial-unsaved={isEditing ? "changes on the Edit tab" : undefined}
-    >
-      <div className="booking-details-edit-header">
-        <div>
-          <p className="dashboard-eyebrow">Details</p>
-          <h3>Booking Information</h3>
-          <span>
-            Edit this booking entry and save changes to the dashboard.
-          </span>
-        </div>
+    <main className="rental-page rental-page-embedded">
+      <section className="rental-card">
+        <header className="rental-header">
+          <h1>Edit Booking Details</h1>
+        </header>
 
-        <div
-          className="booking-details-edit-actions"
-          data-tutorial-target={isEditing ? "booking-edit-actions booking-edit-ready" : "booking-edit-actions"}
-        >
-          {isEditing ? (
-            <>
-              <button
-                className="secondary-dashboard-button"
-                type="button"
-                onClick={handleCancel}
-              >
-                Cancel
-              </button>
+        {wasSaved && (
+          <div className="success-message">
+            <FaCheckCircle />
 
-              <button
-                className="primary-dashboard-button"
-                type="submit"
-                disabled={isSaving}
-                data-tutorial-guard
-              >
-                {isSaving ? "Saving…" : "Save Changes"}
-              </button>
-            </>
-          ) : (
-            <button
-              className="primary-dashboard-button"
-              type="button"
-              onClick={() => setIsEditing(true)}
-              data-tutorial-target="booking-edit-entry"
-            >
-              Edit Entry
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="booking-details-edit-grid">
-        <section className="booking-details-edit-section">
-          <div className="booking-edit-section-header">
-            <FaBuilding />
             <div>
-              <h4>Group Information</h4>
-              <p>Organization, contact, and basic rental identity.</p>
+              <strong>Booking updated.</strong>
+              <span>Your changes have been saved.</span>
             </div>
           </div>
+        )}
 
-          <div className="booking-edit-grid">
+        <form
+          className="rental-form"
+          onSubmit={handleSubmit}
+          data-tutorial-unsaved={
+            JSON.stringify(formData) !== savedFormJson
+              ? "changes on the Edit tab"
+              : undefined
+          }
+        >
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaBuilding />
+            </div>
+
+            <div>
+              <h2>Group Information</h2>
+              <p>Organization, contact, and basic rental identity.</p>
+            </div>
+          </header>
+
+          <div className="rental-section-body">
+
+          <div className="rental-field-grid">
             <BookingEditField
               label="Rental / Group Name"
               value={formData.organizationName}
-              isEditing={isEditing}
               onChange={(value) => updateField("organizationName", value)}
             />
 
             <BookingEditField
               label="Primary Contact"
               value={formData.contactName}
-              isEditing={isEditing}
               onChange={(value) => updateField("contactName", value)}
             />
 
@@ -344,35 +323,38 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
               label="Email"
               type="email"
               value={formData.email}
-              isEditing={isEditing}
               onChange={(value) => updateField("email", value)}
             />
 
             <BookingEditField
               label="Phone"
               value={formData.phone}
-              isEditing={isEditing}
               onChange={(value) => updateField("phone", value)}
             />
           </div>
+          </div>
         </section>
 
-        <section className="booking-details-edit-section">
-          <div className="booking-edit-section-header">
-            <FaUserPlus />
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaUserPlus />
+            </div>
+
             <div>
-              <h4>Secondary Contact (Optional)</h4>
+              <h2>Secondary Contact (Optional)</h2>
               <p>All three fields can be left blank.</p>
             </div>
-          </div>
+          </header>
 
-          <div className="booking-edit-grid">
+          <div className="rental-section-body">
+
+          <div className="rental-field-grid">
             <BookingEditField
               label="Secondary Contact Name"
               name="secondaryContactName"
               autoComplete="section-secondary name"
               value={formData.secondaryContactName}
-              isEditing={isEditing}
               onChange={(value) => updateField("secondaryContactName", value)}
             />
 
@@ -385,7 +367,6 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
               pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
               title="Enter a 10-digit phone number"
               value={formData.secondaryContactPhone}
-              isEditing={isEditing}
               onChange={(value) => updateField(
                 "secondaryContactPhone",
                 formatSecondaryContactPhone(value)
@@ -398,27 +379,31 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
               type="email"
               autoComplete="section-secondary email"
               value={formData.secondaryContactEmail}
-              isEditing={isEditing}
               onChange={(value) => updateField("secondaryContactEmail", value)}
             />
           </div>
+          </div>
         </section>
 
-        <section className="booking-details-edit-section">
-          <div className="booking-edit-section-header">
-            <FaCalendarAlt />
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaCalendarAlt />
+            </div>
+
             <div>
-              <h4>Rental Details</h4>
+              <h2>Rental Details</h2>
               <p>Dates, guest count, and whether the booking is cancelled or waitlisted. Contract, deposit and other progress is tracked in the guest portal.</p>
             </div>
-          </div>
+          </header>
 
-          <div className="booking-edit-grid">
+          <div className="rental-section-body">
+
+          <div className="rental-field-grid">
             <BookingEditField
               label="Start Date"
               type="date"
               value={formData.startDate}
-              isEditing={isEditing}
               onChange={(value) => updateField("startDate", value)}
             />
 
@@ -426,28 +411,24 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
               label="End Date"
               type="date"
               value={formData.endDate}
-              isEditing={isEditing}
               onChange={(value) => updateField("endDate", value)}
             />
 
             <BookingEditField
               label="Guest Count"
               value={formData.attendeeCount}
-              isEditing={isEditing}
               onChange={(value) => updateField("attendeeCount", value)}
             />
 
             <BookingEditField
               label="Retreat Type"
               value={formData.retreatType}
-              isEditing={isEditing}
               onChange={(value) => updateField("retreatType", value)}
             />
 
             <BookingEditField
               label="Booking"
               value={formData.classification}
-              isEditing={isEditing}
               options={getBookingClassificationOptions(booking)}
               readOnlyReason={
                 formData.classification === "archive"
@@ -457,22 +438,27 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
               onChange={(value) => updateField("classification", value)}
             />
           </div>
+          </div>
         </section>
 
-        <section className="booking-details-edit-section">
-          <div className="booking-edit-section-header">
-            <FaBed />
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaBed />
+            </div>
+
             <div>
-              <h4>Housing & Program</h4>
+              <h2>Housing & Program</h2>
               <p>Rooms, meals, linen sets, activities, and staff notes.</p>
             </div>
-          </div>
+          </header>
 
-          <div className="booking-edit-grid">
+          <div className="rental-section-body">
+
+          <div className="rental-field-grid">
             <BookingEditField
               label="Assigned Room / Area"
               value={formData.roomName}
-              isEditing={isEditing}
               readOnlyReason={housingReadOnlyReason}
               onChange={(value) => updateField("roomName", value)}
             />
@@ -480,7 +466,6 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
             <BookingEditField
               label="Buildings / Rooms"
               value={formData.buildingsRooms}
-              isEditing={isEditing}
               readOnlyReason={housingReadOnlyReason}
               onChange={(value) => updateField("buildingsRooms", value)}
             />
@@ -488,35 +473,30 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
             <BookingEditField
               label="Meals"
               value={formData.meals}
-              isEditing={isEditing}
               onChange={(value) => updateField("meals", value)}
             />
 
             <BookingEditField
               label="# Meals"
               value={formData.mealCount}
-              isEditing={isEditing}
               onChange={(value) => updateField("mealCount", value)}
             />
 
             <BookingEditField
               label="Linen Sets"
               value={formData.linenSets}
-              isEditing={isEditing}
               onChange={(value) => updateField("linenSets", value)}
             />
 
             <BookingEditField
               label="Activities"
               value={formData.activities}
-              isEditing={isEditing}
               onChange={(value) => updateField("activities", value)}
             />
 
             <BookingEditField
               label="Food Allergies"
               value={formData.foodAllergies}
-              isEditing={isEditing}
               multiline
               onChange={(value) => updateField("foodAllergies", value)}
             />
@@ -524,92 +504,107 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
             <BookingEditField
               label="Need To Know"
               value={formData.needToKnow}
-              isEditing={isEditing}
               multiline
               onChange={(value) => updateField("needToKnow", value)}
             />
           </div>
+          </div>
         </section>
 
-        <section className="booking-details-edit-section">
-          <div className="booking-edit-section-header">
-            <FaDollarSign />
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaDollarSign />
+            </div>
+
             <div>
-              <h4>Counts & Billing</h4>
+              <h2>Counts & Billing</h2>
               <p>Optional spreadsheet-style values for reporting.</p>
             </div>
-          </div>
+          </header>
 
-          <div className="booking-edit-grid">
+          <div className="rental-section-body">
+
+          <div className="rental-field-grid">
             <BookingEditField
               label="# Persons"
               value={formData.persons}
-              isEditing={isEditing}
               onChange={(value) => updateField("persons", value)}
             />
 
             <BookingEditField
               label="# Nights"
               value={formData.nights}
-              isEditing={isEditing}
               onChange={(value) => updateField("nights", value)}
             />
 
             <BookingEditField
               label="Camper Days"
               value={formData.camperDays}
-              isEditing={isEditing}
               onChange={(value) => updateField("camperDays", value)}
             />
 
             <BookingEditField
               label="Usage Fee"
               value={formData.usageFee}
-              isEditing={isEditing}
               onChange={(value) => updateField("usageFee", value)}
             />
 
             <BookingEditField
               label="$ Lodging"
               value={formData.lodgingCost}
-              isEditing={isEditing}
               onChange={(value) => updateField("lodgingCost", value)}
             />
 
             <BookingEditField
               label="$ Food"
               value={formData.foodCost}
-              isEditing={isEditing}
               onChange={(value) => updateField("foodCost", value)}
             />
 
             <BookingEditField
               label="$ Misc."
               value={formData.miscCost}
-              isEditing={isEditing}
               onChange={(value) => updateField("miscCost", value)}
             />
           </div>
+          </div>
         </section>
 
-        <section className="booking-details-edit-section booking-details-edit-section-wide">
-          <div className="booking-edit-section-header">
-            <FaInfoCircle />
+        <section className="rental-form-section">
+          <header className="rental-section-header">
+            <div className="rental-section-icon">
+              <FaInfoCircle />
+            </div>
+
             <div>
-              <h4>Additional Notes</h4>
+              <h2>Additional Notes</h2>
               <p>Internal notes for staff follow-up.</p>
             </div>
-          </div>
+          </header>
+
+          <div className="rental-section-body">
 
           <BookingEditField
+            full
             label="Notes"
             value={formData.notes}
-            isEditing={isEditing}
             multiline
             onChange={(value) => updateField("notes", value)}
           />
+          </div>
         </section>
-      </div>
-    </form>
+
+        <div
+          className="form-actions"
+          data-tutorial-target="booking-edit-actions"
+        >
+          <button type="submit" disabled={isSaving} data-tutorial-guard>
+            {isSaving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+        </form>
+      </section>
+    </main>
   );
 }
