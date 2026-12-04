@@ -11,7 +11,9 @@
 -- changes from NULL to false. RLS behaviour is identical.
 --
 -- Rollback: run the previous definitions (docs/audit/ONLINE_SIGNATURE_LIVE_SCHEMA_2026-11-07.sql,
--- functions can_manage_bookings and is_staff_admin).
+-- functions can_manage_bookings and is_staff_admin). Warning: that brings back the
+-- NULL result, so any admin check without coalesce lets non-staff through again.
+-- Only roll back if every `if not ...is_staff_admin()` check uses coalesce (CF-1).
 
 create or replace function public.can_manage_bookings()
 returns boolean

@@ -483,7 +483,7 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  if not public.is_staff_admin() then
+  if not coalesce(public.is_staff_admin(), false) then
     raise exception 'Only administrators can view staff access.' using errcode = '42501';
   end if;
   return coalesce((
@@ -517,7 +517,7 @@ declare
   v_user uuid;
   v_row public.staff_profiles;
 begin
-  if not public.is_staff_admin() then
+  if not coalesce(public.is_staff_admin(), false) then
     raise exception 'Only administrators can change staff access.' using errcode = '42501';
   end if;
   if p_role is null or p_role not in ('admin', 'staff', 'viewer', 'limited') then

@@ -58,7 +58,7 @@ declare
   v_seq text := pg_get_serial_sequence('public.booking_change_log', 'id');
   v_max bigint;
 begin
-  if not public.is_staff_admin() then
+  if not coalesce(public.is_staff_admin(), false) then
     raise exception 'Only administrators can restore booking change history.' using errcode = '42501';
   end if;
   if jsonb_typeof(p_rows) is distinct from 'array' then

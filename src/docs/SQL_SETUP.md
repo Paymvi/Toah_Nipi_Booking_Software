@@ -449,7 +449,7 @@ security definer
 set search_path = public
 stable
 as $$
-  select public.current_staff_role() in ('admin', 'staff')
+  select coalesce(public.current_staff_role() in ('admin', 'staff'), false)
 $$;
 ```
 
@@ -461,7 +461,7 @@ security definer
 set search_path = public
 stable
 as $$
-  select public.current_staff_role() = 'admin'
+  select coalesce(public.current_staff_role() = 'admin', false)
 $$;
 ```
 
