@@ -268,7 +268,7 @@ const CREATE_BOOKING_TUTORIAL = {
       id: "save",
       target: "booking-form-save",
       show:
-        "Once the required fields are in, Save Guest Group adds the booking to the dashboard. If anything is missing, the form lists it at the top. In this demo nothing is saved.",
+        "Once the required fields are in, Save Guest Group adds the booking to the dashboard. If anything is missing, the form lists it at the top. Don't have every detail yet? Save as Draft keeps what you've entered, and Draft Bookings in the sidebar lists it until you complete it. In this demo nothing is saved.",
     },
   ],
 };

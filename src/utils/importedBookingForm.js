@@ -12,7 +12,12 @@ import {
 } from "./bookingClassification.js";
 import { getBookingDetails, mirrorTopLevelIntoDetails, recordStaffEdits } from "./bookingFields.js";
 import { getBookingInquiryDateValue, getMealScheduleBounds, getMealTotals } from "./dateUtils.js";
-import { buildLinenSummary, getLegacyLodgingText, getLodgingSaveValues } from "./lodgingUtils.js";
+import {
+  buildLinenSummary,
+  getLegacyLodgingText,
+  getLodgingSaveValues,
+  getUnknownCountMarks,
+} from "./lodgingUtils.js";
 import { isHousingAuthoritative } from "./masterImportMerge.js";
 import { formatSecondaryContactPhone, getSecondaryContact } from "./secondaryContact.js";
 import { buildFoodAllergiesText, getFilledAllergies, getSavedAllergies } from "./allergyText.js";
@@ -113,7 +118,18 @@ function roomFollowsLodging(booking) {
 }
 
 function getLodgingValues(formData) {
-  return Object.fromEntries(LODGING_FIELDS.map((field) => [field, formData[field]]));
+  return {
+    ...Object.fromEntries(LODGING_FIELDS.map((field) => [field, formData[field]])),
+    lodgingCountUnknown: formData.lodgingCountUnknown || {},
+  };
+}
+
+// Buildings / Rooms (and the room label, when it follows lodging) from the form's lodging.
+function withLodgingSummary(nextData, booking) {
+  const summary = getLodgingSaveValues(getLodgingValues(nextData), booking).summary;
+  nextData.buildingsRooms = summary;
+  if (roomFollowsLodging(booking)) nextData.roomName = summary;
+  return nextData;
 }
 
 export function createImportedBookingFormState(booking) {
@@ -146,6 +162,10 @@ export function createImportedBookingFormState(booking) {
 
     classification: getBookingClassificationValue(booking),
     notes: booking.notes || "",
+
+    // The two "don't know yet" lodging choices, as on the Create Booking form.
+    lodgingUnknown: getBookingDetails(booking).lodgingUnknown === true,
+    lodgingCountUnknown: getUnknownCountMarks(getBookingDetails(booking)),
 
     // Older spreadsheet columns.
     roomName: blank(booking.roomName, "Unassigned"),
@@ -180,9 +200,11 @@ export function applyLodgingChange(formData, booking, name, value) {
   const nextData = { ...formData, [field]: value };
 
   if (LODGING_FIELDS.includes(field)) {
-    const summary = getLodgingSaveValues(getLodgingValues(nextData), booking).summary;
-    nextData.buildingsRooms = summary;
-    if (roomFollowsLodging(booking)) nextData.roomName = summary;
+    // Typing a number means the number is known now.
+    if (Number(value) > 0 && formData.lodgingCountUnknown?.[field]) {
+      nextData.lodgingCountUnknown = { ...formData.lodgingCountUnknown, [field]: false };
+    }
+    withLodgingSummary(nextData, booking);
   } else {
     nextData.linenSets = buildLinenSummary(
       nextData.linenOption,
@@ -192,6 +214,36 @@ export function applyLodgingChange(formData, booking, name, value) {
   }
 
   return nextData;
+}
+
+// "Staying here, but number unknown?" on one building: an unknown number replaces a typed one.
+export function applyUnknownCountToggle(formData, booking, field) {
+  const turningOn = !formData.lodgingCountUnknown?.[field];
+  return withLodgingSummary(
+    {
+      ...formData,
+      ...(turningOn ? { [field]: "" } : {}),
+      lodgingCountUnknown: { ...(formData.lodgingCountUnknown || {}), [field]: turningOn },
+    },
+    booking
+  );
+}
+
+/*
+  "Lodging not known yet?": clears every building and the room text, so the
+  sheet's old text can't keep naming a building. The text is kept as a note
+  on save (importedLodgingText), as for any lodging edit.
+*/
+export function applyLodgingUnknownToggle(formData) {
+  if (formData.lodgingUnknown) return { ...formData, lodgingUnknown: false };
+  return {
+    ...formData,
+    ...Object.fromEntries(LODGING_FIELDS.map((field) => [field, ""])),
+    lodgingCountUnknown: Object.fromEntries(LODGING_FIELDS.map((field) => [field, false])),
+    lodgingUnknown: true,
+    buildingsRooms: "",
+    roomName: "",
+  };
 }
 
 export function buildImportedBookingSave(booking, formData, now = new Date().toISOString()) {
@@ -215,7 +267,18 @@ export function buildImportedBookingSave(booking, formData, now = new Date().toI
     detailChanges.dayCamperCamperDays = servings * 0.2;
   }
 
-  const lodgingChanged = changedFields.some((field) => LODGING_FIELDS.includes(field));
+  const savedMarks = getUnknownCountMarks(details);
+  const marksChanged = LODGING_FIELDS.some(
+    (field) => Boolean(formData.lodgingCountUnknown?.[field]) !== Boolean(savedMarks[field])
+  );
+  const lodgingUnknownChanged = Boolean(formData.lodgingUnknown) !== (details.lodgingUnknown === true);
+  if (lodgingUnknownChanged) {
+    detailChanges.lodgingUnknown = Boolean(formData.lodgingUnknown);
+    editedKeys.push("lodgingUnknown");
+  }
+
+  const lodgingChanged =
+    changedFields.some((field) => LODGING_FIELDS.includes(field)) || marksChanged || lodgingUnknownChanged;
   if (lodgingChanged) {
     const { housingUsage } = getLodgingSaveValues(getLodgingValues(formData), booking);
     if (housingUsage) detailChanges.housingUsage = housingUsage;

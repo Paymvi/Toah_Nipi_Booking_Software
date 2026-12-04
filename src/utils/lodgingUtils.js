@@ -233,7 +233,28 @@ export function getBookingLodgingDisplayText(booking) {
     getBookingLodgingAssignments(booking)
       .map((entry) => (entry.count ? `${entry.label}: ${entry.count}` : entry.label))
       .join("; ") ||
-    "Unassigned"
+    // Staff said lodging isn't known yet, which is different from never filled in.
+    (getBookingDetails(booking).lodgingUnknown === true ? LODGING_NOT_KNOWN_LABEL : "Unassigned")
+  );
+}
+
+export const LODGING_NOT_KNOWN_LABEL = "Lodging not known yet";
+
+/*
+  Booking form marks for "this building is used, number not known yet":
+  the Housing tab's used mark (housingUsage) on a building with no count.
+*/
+export function getUnknownCountMarks(details = {}) {
+  const usage = details?.housingUsage && typeof details.housingUsage === "object" ? details.housingUsage : {};
+  return Object.fromEntries(
+    LODGING_BUILDINGS.filter(({ field }) => usage[field] === true && !toCount(details[field])).map(({ field }) => [field, true])
+  );
+}
+
+// Room or area counts saved by the Housing tab, which the booking form doesn't show.
+export function hasLodgingRoomDetail(details = {}) {
+  return LODGING_BUILDINGS.some((building) =>
+    [...getLodgingBuildingRooms(building), ...(building.areas || [])].some((entry) => toCount(details?.[entry.key]))
   );
 }
 
@@ -508,15 +529,24 @@ export function getLodgingSaveValues(formData, existingBooking) {
       ? existingDetails.housingUsage
       : null;
   const usage = { ...(existingUsage || {}) };
+  // Only the booking form sends these marks; other callers keep the old rule.
+  const unknownMarks = formData.lodgingCountUnknown && typeof formData.lodgingCountUnknown === "object"
+    ? formData.lodgingCountUnknown
+    : null;
+  const wasUnknown = getUnknownCountMarks(existingDetails);
 
   LODGING_BUILDINGS.forEach(({ field: name }) => {
-    if (String(formData[name] || "") !== String(existingDetails[name] || "")) {
-      usage[name] = Number(formData[name]) > 0;
+    const countChanged = String(formData[name] || "") !== String(existingDetails[name] || "");
+    const markChanged = unknownMarks && Boolean(unknownMarks[name]) !== Boolean(wasUnknown[name]);
+    if (countChanged || markChanged) {
+      usage[name] = Number(formData[name]) > 0 || Boolean(unknownMarks?.[name]);
     }
   });
 
+  const hasUnknownMark = Boolean(unknownMarks && Object.values(unknownMarks).some(Boolean));
+
   return {
     summary: buildLodgingSummary({ ...existingDetails, ...formData }, usage),
-    housingUsage: existingUsage ? usage : null,
+    housingUsage: existingUsage || hasUnknownMark ? usage : null,
   };
 }

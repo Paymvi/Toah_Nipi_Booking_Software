@@ -36,17 +36,23 @@
   Versions 1-4 contain no groups, so restoring one leaves the Group Map
   exactly as it is.
 
-  All five versions restore. The hash function is a parameter so this module
+  Version 6 (draft bookings): version 5 plus bookingDrafts, booking forms
+  saved before they were complete (booking_drafts). Restoring only adds
+  drafts that are missing; a draft that has since been completed as a
+  booking is never brought back (the database skips it).
+
+  All six versions restore. The hash function is a parameter so this module
   works in the browser and in Node tests.
 */
 
 import { sanitizePortalDocumentFileName } from "./portalRules.js";
 
 export const BACKUP_FORMAT = "toah-nipi-booking-backup";
-export const CURRENT_BACKUP_SCHEMA_VERSION = 5;
-export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = Object.freeze([1, 2, 3, 4, 5]);
+export const CURRENT_BACKUP_SCHEMA_VERSION = 6;
+export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = Object.freeze([1, 2, 3, 4, 5, 6]);
 // First version that carries the Group Map.
 export const GROUP_MAP_BACKUP_SCHEMA_VERSION = 5;
+export const DRAFTS_BACKUP_SCHEMA_VERSION = 6;
 
 export const BACKUP_SECTIONS = Object.freeze([
   { key: "bookings", label: "Bookings", table: "bookings" },
@@ -58,6 +64,7 @@ export const BACKUP_SECTIONS = Object.freeze([
   { key: "organizations", label: "Group Map groups", table: "organizations" },
   // Keyed by name, not id; validateGroupMapSection checks it.
   { key: "organizationNameLinks", label: "Group Map linked names", table: "organization_name_links" },
+  { key: "bookingDrafts", label: "Draft bookings", table: "booking_drafts" },
   { key: "storageManifest", label: "Uploaded-file list (names and locations only)", table: null },
 ]);
 
@@ -116,6 +123,19 @@ export function getChecksumPayload(backup) {
       storageManifest: asArray(payload.storageManifest),
     };
   }
+  if (backup?.schemaVersion === 5) {
+    return {
+      bookings: asArray(payload.bookings),
+      guestInquiries: asArray(payload.guestInquiries),
+      portalChecklistItems: asArray(payload.portalChecklistItems),
+      portalDocuments: asArray(payload.portalDocuments),
+      portalSignatures: asArray(payload.portalSignatures),
+      bookingChangeLog: asArray(payload.bookingChangeLog),
+      organizations: asArray(payload.organizations),
+      organizationNameLinks: asArray(payload.organizationNameLinks),
+      storageManifest: asArray(payload.storageManifest),
+    };
+  }
   return {
     bookings: asArray(payload.bookings),
     guestInquiries: asArray(payload.guestInquiries),
@@ -125,6 +145,7 @@ export function getChecksumPayload(backup) {
     bookingChangeLog: asArray(payload.bookingChangeLog),
     organizations: asArray(payload.organizations),
     organizationNameLinks: asArray(payload.organizationNameLinks),
+    bookingDrafts: asArray(payload.bookingDrafts),
     storageManifest: asArray(payload.storageManifest),
   };
 }
@@ -220,6 +241,7 @@ export async function createBackupEnvelope(
     bookingChangeLog: asArray(sections.bookingChangeLog),
     organizations: asArray(sections.organizations),
     organizationNameLinks: asArray(sections.organizationNameLinks),
+    bookingDrafts: asArray(sections.bookingDrafts),
     storageManifest: asArray(sections.storageManifest),
   };
   const checksum = await hash(JSON.stringify(payload));
@@ -239,6 +261,7 @@ export async function createBackupEnvelope(
       bookingChangeLogCount: payload.bookingChangeLog.length,
       organizationCount: payload.organizations.length,
       organizationNameLinkCount: payload.organizationNameLinks.length,
+      bookingDraftCount: payload.bookingDrafts.length,
       storageManifestCount: payload.storageManifest.length,
     },
     coverage: {
@@ -454,7 +477,14 @@ export function validateBackupShape(backup) {
       bookings and the Group Map) must not pass for a complete backup.
     */
     const covered = backup?.coverage?.sections;
-    const missing = BACKUP_SECTIONS.filter((section) => section.table && Array.isArray(covered) && !covered.includes(section.key));
+    const missing = BACKUP_SECTIONS.filter(
+      (section) =>
+        section.table &&
+        Array.isArray(covered) &&
+        !covered.includes(section.key) &&
+        // Version 5 predates drafts; the note below covers that.
+        (section.key !== "bookingDrafts" || backup.schemaVersion >= DRAFTS_BACKUP_SCHEMA_VERSION)
+    );
     if (!Array.isArray(covered)) {
       warnings.push("This backup doesn't say which sections it contains, so treat any empty section as not backed up.");
     } else if (missing.length > 0) {
@@ -468,6 +498,10 @@ export function validateBackupShape(backup) {
       `This version ${backup.schemaVersion} backup was made before the Group Map was backed up. It contains no groups, ` +
         "so restoring it (Merge or Full Replace) leaves the current groups, parents and linked names exactly as they are."
     );
+  }
+
+  if (SUPPORTED_BACKUP_SCHEMA_VERSIONS.includes(backup.schemaVersion) && backup.schemaVersion < DRAFTS_BACKUP_SCHEMA_VERSION) {
+    warnings.push(`This version ${backup.schemaVersion} backup was made before draft bookings were backed up. It contains no drafts; drafts already in the database are kept.`);
   }
 
   if (backup.schemaVersion === 2 || backup.schemaVersion === 3) {

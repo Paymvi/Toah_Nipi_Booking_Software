@@ -44,9 +44,10 @@ schemaVersion: 1, 2, 3, 4 or 5
 | 2 | Earlier dashboard versions | Bookings, website inquiries, portal tasks, portal documents, and a list of uploaded files (names and locations only) |
 | 3 | Earlier dashboard versions | Everything in version 2, plus read-only online signing records |
 | 4 | Earlier dashboard versions | Everything in version 3, plus the booking change history the staff app shows (`booking_change_log`) |
-| 5 | The dashboard today | Everything in version 4, plus the Group Map: groups with their parent (`organizations`) and linked booking names (`organization_name_links`) |
+| 5 | Earlier dashboard versions | Everything in version 4, plus the Group Map: groups with their parent (`organizations`) and linked booking names (`organization_name_links`) |
+| 6 | The dashboard today | Everything in version 5, plus draft bookings (`booking_drafts`): booking forms saved before they were complete |
 
-The dashboard writes version 5 and can read versions 1 to 5 (`CURRENT_BACKUP_SCHEMA_VERSION` and `SUPPORTED_BACKUP_SCHEMA_VERSIONS` in [src/utils/backupFormat.js](../src/utils/backupFormat.js)).
+The dashboard writes version 6 and can read versions 1 to 6 (`CURRENT_BACKUP_SCHEMA_VERSION` and `SUPPORTED_BACKUP_SCHEMA_VERSIONS` in [src/utils/backupFormat.js](../src/utils/backupFormat.js)).
 
 The envelope metadata includes the creation time, backup reason, application name, record counts, SHA-256 integrity information and the data itself.
 
@@ -328,14 +329,15 @@ Restrict access to the Apps Script project and the Drive backup folders to the a
 
 The custom JSON backups are **not** a complete backup of the Supabase project.
 
-| Data | Dashboard backup (version 5) | Google Drive daily backup (version 1) |
+| Data | Dashboard backup (version 6) | Google Drive daily backup (version 1) |
 |---|---|---|
 | Bookings | Yes | Yes |
 | Website inquiries (`guest_inquiries`) | Yes | No |
 | Portal tasks and portal documents | Yes | No |
 | Online signing records (`portal_signatures`) | Yes | No |
 | Booking change history (`booking_change_log`) | Yes (version 4 and later) | No |
-| Group Map groups and linked names (`organizations`, `organization_name_links`) | Yes (version 5) | No |
+| Group Map groups and linked names (`organizations`, `organization_name_links`) | Yes (version 5 and later) | No |
+| Draft bookings (`booking_drafts`) | Yes (version 6). Restore adds missing drafts only; a draft completed since the backup is never brought back | No |
 | Uploaded files in `portal-uploads` and `portal-signed` | File list only, not the files | No |
 | Staff directory, staff profiles, Auth users | No | No |
 | Guest email settings, recipients and history | No | No |

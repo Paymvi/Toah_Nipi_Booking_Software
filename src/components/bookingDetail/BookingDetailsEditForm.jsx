@@ -41,9 +41,13 @@ import {
 import {
   applyAllergyChange,
   applyLodgingChange,
+  applyLodgingUnknownToggle,
+  applyUnknownCountToggle,
   buildImportedBookingSave,
   createImportedBookingFormState,
 } from "../../utils/importedBookingForm";
+import { LODGING_FORM_FIELDS } from "../../constants/bookingFormOptions";
+import { hasLodgingRoomDetail } from "../../utils/lodgingUtils";
 
 // One labelled field in the Create Booking form's style.
 function Field({ label, icon: Icon, hint, full = false, children }) {
@@ -120,6 +124,19 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
     setFormData(change);
   };
   const updateValues = (values) => update((current) => ({ ...current, ...values }));
+
+  // "Lodging not known yet?" clears the buildings entered, so it asks first.
+  const toggleLodgingUnknown = () => {
+    if (!formData.lodgingUnknown) {
+      const entered = LODGING_FORM_FIELDS.filter(
+        ({ name }) => String(formData[name] || "").trim() || formData.lodgingCountUnknown?.[name]
+      );
+      const roomText = String(formData.buildingsRooms || formData.roomName || "").trim();
+      const what = entered.length ? entered.map((building) => building.label).join(", ") : roomText;
+      if (what && !window.confirm(`Mark lodging as not known yet? This clears what's entered for ${what}.`)) return;
+    }
+    update((current) => applyLodgingUnknownToggle(current));
+  };
   const handleChange = (event) => updateValues({ [event.target.name]: event.target.value });
 
   const handleMealToggle = (date, mealKey) =>
@@ -597,6 +614,15 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
                 values={{ ...formData, linenSets: formData.linenFullSets }}
                 onChange={(name, value) =>
                   update((current) => applyLodgingChange(current, booking, name, value))
+                }
+                onToggleUnknownCount={(name) =>
+                  update((current) => applyUnknownCountToggle(current, booking, name))
+                }
+                // Not offered once the Housing tab has room detail this form can't clear.
+                onToggleLodgingUnknown={
+                  formData.lodgingUnknown || !hasLodgingRoomDetail(booking.rentalFormDetails)
+                    ? toggleLodgingUnknown
+                    : undefined
                 }
               />
             </div>

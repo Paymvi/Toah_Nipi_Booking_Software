@@ -72,7 +72,11 @@ with checks(sort, migration, label, present) as (
   (16, '20261120000100_portal_cancelled_and_private_status', 'function portal_booking_is_cancelled',
      to_regprocedure('public.portal_booking_is_cancelled(text,text,jsonb)') is not null),
   (16, '20261120000100_portal_cancelled_and_private_status', 'guest portal record hides the booking status',
-     coalesce(pg_get_functiondef(to_regprocedure('public.get_portal_record(text)')) ilike '%''cancelled'', true%', false))
+     coalesce(pg_get_functiondef(to_regprocedure('public.get_portal_record(text)')) ilike '%''cancelled'', true%', false)),
+
+  (17, '20261204000100_booking_drafts', 'table booking_drafts', to_regclass('public.booking_drafts') is not null),
+  (17, '20261204000100_booking_drafts', 'function complete_booking_draft',
+     to_regprocedure('public.complete_booking_draft(text,timestamptz,jsonb)') is not null)
 )
 select
   migration,

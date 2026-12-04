@@ -62,12 +62,14 @@ export async function fetchBackupSections({ client, fetchBookings }) {
   // Empty until the staff app migration runs.
   const bookingChangeLog = await readOptional("bookingChangeLog", "booking_change_log", { missingIsEmpty: true });
   const { organizations, organizationNameLinks } = await readGroupMap(client, sectionErrors);
+  // Empty until the draft bookings migration runs.
+  const bookingDrafts = await readOptional("bookingDrafts", "booking_drafts", { missingIsEmpty: true });
   const storageManifest = buildStorageManifest({ portalChecklistItems, portalDocuments, portalSignatures, bookings });
 
   return {
     sections: {
       bookings, guestInquiries, portalChecklistItems, portalDocuments, portalSignatures, bookingChangeLog,
-      organizations, organizationNameLinks, storageManifest,
+      organizations, organizationNameLinks, bookingDrafts, storageManifest,
     },
     sectionErrors,
   };
@@ -152,6 +154,30 @@ export async function restoreSignatureRows(rows, { client }) {
     inserted += Number(data) || 0;
   }
   return { inserted, alreadyPresent: rows.length - missing.length, skipped: missing.length - inserted };
+}
+
+/*
+  Draft bookings (version 6 backups): only drafts missing from the live
+  table are added, so a draft edited since the backup keeps its newer
+  version. The database skips a draft that has since become a booking, so
+  those count as already present.
+*/
+export async function restoreDraftRows(rows, { client }) {
+  let live;
+  try {
+    live = await fetchAllRows("booking_drafts", client);
+  } catch (error) {
+    if (isMissingTable(error)) {
+      throw new Error(
+        "This database doesn't have draft bookings yet. Run supabase/migrations/20261204000100_booking_drafts.sql, then restore this file again with Merge.",
+        { cause: error }
+      );
+    }
+    throw error;
+  }
+  const missing = getRowsMissingFromLive(rows, live.map((row) => row.id));
+  const inserted = await insertInChunks("booking_drafts", missing, client);
+  return { inserted, alreadyPresent: rows.length - inserted };
 }
 
 /*
@@ -266,6 +292,7 @@ export async function restoreSupportingSections(sections, { client }) {
     };
     await restoreOptional("portalSignatures", restoreSignatureRows);
     await restoreOptional("bookingChangeLog", restoreChangeLogRows);
+    await restoreOptional("bookingDrafts", restoreDraftRows);
     return results;
   };
 

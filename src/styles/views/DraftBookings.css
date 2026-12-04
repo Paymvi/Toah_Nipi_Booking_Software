@@ -1,0 +1,86 @@
+/* =========================================================
+   DRAFT BOOKINGS list. Header and controls reuse the Hosting
+   page classes; colours are Night tokens with Light fallbacks.
+========================================================= */
+
+.draft-bookings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-booking-card {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--n-line-3, #cfd3de);
+  border-radius: 0.6rem;
+  background: var(--n-surface, #ffffff);
+}
+
+.draft-booking-main h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.draft-booking-untitled {
+  color: var(--n-text-3, #6b7385);
+  font-style: italic;
+}
+
+.draft-booking-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.draft-booking-progress progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--n-amber-text, #c48a12);
+}
+
+.draft-ready {
+  color: var(--n-green-text, #23703f);
+  font-weight: 700;
+}
+
+.draft-needs {
+  color: var(--n-amber-text, #7a5a12);
+  font-weight: 700;
+}
+
+.draft-booking-missing {
+  margin: 0;
+  color: var(--n-text-2, #565d6b);
+}
+
+.draft-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.draft-bookings-error {
+  margin: 0.75rem 0 0;
+  color: var(--n-red-text, #a12a2a);
+}
+
+@media (max-width: 900px) {
+  .draft-booking-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draft-booking-actions {
+    justify-content: flex-start;
+  }
+}

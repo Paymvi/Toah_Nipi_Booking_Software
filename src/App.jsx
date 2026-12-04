@@ -109,6 +109,8 @@ function AppRoutes() {
             element={<Dashboard />} 
           />
 
+          <Route path="/drafts" element={<Dashboard />} />
+
 
 
           <Route 

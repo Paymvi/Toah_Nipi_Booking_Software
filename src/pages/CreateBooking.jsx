@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import {
   FaUsers,
@@ -25,8 +26,13 @@ import {
   getLodgingSaveWarnings,
   buildLinenSummary,
   getLodgingSaveValues,
+  getUnknownCountMarks,
+  hasLodgingRoomDetail,
 } from "../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../utils/masterImportMerge";
+import { getMissingBookingFields } from "../utils/bookingDraft";
+import { completeDraftWithClient, saveDraftWithClient } from "../services/bookingDrafts";
+import { supabase } from "../lib/supabaseClient";
 import { normalizeServiceTime } from "../utils/mealPlan";
 
 import {
@@ -69,6 +75,7 @@ import {
   formatTimeOptionLabel,
   lunchTimeOptions,
   paymentMethods,
+  LODGING_FORM_FIELDS,
 } from "../constants/bookingFormOptions";
 import TimeField from "../components/TimeField";
 import MealScheduleGrid from "../components/MealScheduleGrid";
@@ -395,17 +402,10 @@ function validateRequiredBookingFields(formData) {
     }
   }
 
-  if (!formData.organizationName.trim()) {
-    errors.push("Guest Group Name is required.");
-  }
-
-  if (!formData.retreatType) {
-    errors.push("Retreat Type is required.");
-  }
-
-  if (!formData.contactName.trim()) {
-    errors.push("Primary Contact is required.");
-  }
+  // Required fields: one shared list (utils/bookingDraft.js), also used by drafts.
+  getMissingBookingFields(formData).forEach((field) => {
+    errors.push(`${field.label} is required.`);
+  });
 
 
   const phoneDigits =
@@ -433,14 +433,6 @@ function validateRequiredBookingFields(formData) {
     );
   }
 
-  if (!formData.startDate) {
-    errors.push("Arrival date is required.");
-  }
-
-  if (!formData.endDate) {
-    errors.push("Departure date is required.");
-  }
-
   if (
     formData.startDate &&
     formData.endDate &&
@@ -449,15 +441,6 @@ function validateRequiredBookingFields(formData) {
     errors.push(
       "Departure date cannot be before arrival date."
     );
-  }
-
-  if (
-    !formData.approxTotalGuests &&
-    !formData.approxAdultGuests &&
-    !formData.approxChildrenUnder3 &&
-    !formData.approxChildren3to17
-  ) {
-    errors.push("Guest count is required.");
   }
 
   const dayCamperCountText = String(
@@ -611,6 +594,9 @@ function createInitialFormState(
     lodgingCapernaum: "",
     lodgingGuestHouse: "",
     lodgingCamping: "",
+    // "Don't know yet" choices: nothing about lodging, or a building's number.
+    lodgingUnknown: false,
+    lodgingCountUnknown: {},
 
     /* Linens */
     linenOption: "No",
@@ -1361,6 +1347,10 @@ function createExistingBookingFormState(booking) {
       details.lodgingCamping ||
       "",
 
+    // Read from the Housing tab's marks, so the two screens always agree.
+    lodgingUnknown: details.lodgingUnknown === true,
+    lodgingCountUnknown: getUnknownCountMarks(details),
+
 
     /* =====================================================
        LINENS
@@ -1563,6 +1553,11 @@ function buildScheduleSummary(formData) {
 
 
 
+// Outside the component so the React compiler doesn't treat it as a render-time call.
+function createBookingId() {
+  return window.crypto?.randomUUID?.() || String(Date.now());
+}
+
 /* =========================================================
    COMPONENT
 ========================================================= */
@@ -1579,6 +1574,9 @@ export default function CreateBooking({
 
   embedded = false,
   occupancyRecords = [],
+
+  // A saved draft to continue ({ id, form, updatedAt }), from Draft Bookings.
+  draft = null,
 }) {
 
   const isEditMode = Boolean(existingBooking);
@@ -1590,15 +1588,84 @@ export default function CreateBooking({
       );
     }
 
+    if (draft) {
+      // Newer form fields a draft predates start blank; the draft's own values win.
+      const draftFields = { ...(draft.form || {}) };
+      delete draftFields.hostName;
+      return { ...createInitialFormState(), ...draftFields };
+    }
+
     return createInitialFormState(
       initialInquiry
     );
   });
 
-  const [startingFormState] = useState(() => JSON.stringify(formData));
-
   // Kept out of formData so it is not copied into rentalFormDetails; it lives in the assignments.
-  const [hostName, setHostName] = useState(() => getBookingHost(existingBooking));
+  const [hostName, setHostName] = useState(() =>
+    draft ? String(draft.form?.hostName || "") : getBookingHost(existingBooking)
+  );
+
+  // What was last saved (or loaded), to tell whether the form has unsaved changes.
+  const [savedState, setSavedState] = useState(() => JSON.stringify([formData, hostName]));
+  const hasUnsavedChanges = JSON.stringify([formData, hostName]) !== savedState;
+
+  /*
+    The draft this form saves to: its id (which the booking keeps) and the
+    version last loaded or saved here, so two people editing one draft
+    can't overwrite each other. Null until the form is saved as a draft.
+    Existing bookings and forms started from an inquiry never become drafts.
+  */
+  const [savedDraft, setSavedDraft] = useState(() =>
+    draft ? { id: draft.id, updatedAt: draft.updatedAt } : null
+  );
+  const canSaveDraft = !isEditMode && !initialInquiry;
+  const [draftNotice, setDraftNotice] = useState("");
+
+  const missingFields = isEditMode ? [] : getMissingBookingFields(formData);
+  const missingKeys = new Set(missingFields.map((field) => field.key));
+  // Highlighted on request (on by default for a draft), and after a save attempt the form refused.
+  const [showMissing, setShowMissing] = useState(Boolean(draft));
+  const missingClass = (key) =>
+    (showMissing || validationErrors.length > 0) && missingKeys.has(key) ? " is-missing" : "";
+
+  const toggleShowMissing = () => {
+    if (showMissing) {
+      setShowMissing(false);
+      return;
+    }
+    // Render the highlights first so there is something to scroll to.
+    flushSync(() => setShowMissing(true));
+    document
+      .querySelector(".rental-form .is-missing")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  /*
+    Leaving with unsaved changes asks first: closing or reloading the tab,
+    and the sidebar links (which would unmount this form).
+    shortcut: browser Back is not caught (BrowserRouter has no navigation blocker); add one if staff lose work that way.
+  */
+  useEffect(() => {
+    if (isEditMode || !hasUnsavedChanges) return undefined;
+
+    const warnBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const confirmSidebarLeave = (event) => {
+      if (!event.target?.closest?.(".sidebar-link")) return;
+      if (window.confirm("This booking form has changes that aren't saved. Leave without saving?")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    document.addEventListener("click", confirmSidebarLeave, true);
+    return () => {
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+      document.removeEventListener("click", confirmSidebarLeave, true);
+    };
+  }, [isEditMode, hasUnsavedChanges]);
 
   /*
     A new booking keeps one id until it saves (INT-01), so pressing Save
@@ -1612,7 +1679,7 @@ export default function CreateBooking({
       newBookingIdRef.current =
         initialInquiry?.sourceSheet === "Guest Web Form" && initialInquiry?.id
           ? `web-inquiry-${initialInquiry.id}`
-          : window.crypto?.randomUUID?.() || String(Date.now());
+          : createBookingId();
     }
     return newBookingIdRef.current;
   };
@@ -1710,6 +1777,39 @@ export default function CreateBooking({
     });
   };
 
+  /*
+    "Lodging not known yet": clears any buildings entered (after asking), so
+    the saved booking holds no lodging and says it isn't known rather than
+    looking unassigned by mistake.
+  */
+  const handleToggleLodgingUnknown = () => {
+    if (formData.lodgingUnknown) {
+      setFormData((current) => ({ ...current, lodgingUnknown: false }));
+      return;
+    }
+    const entered = LODGING_FORM_FIELDS.filter(
+      ({ name }) => String(formData[name] || "").trim() || formData.lodgingCountUnknown?.[name]
+    );
+    if (
+      entered.length &&
+      !window.confirm(
+        `Mark lodging as not known yet? This clears what's entered for ${entered.map((building) => building.label).join(", ")}.`
+      )
+    ) {
+      return;
+    }
+    setFormData((current) => ({
+      ...current,
+      ...Object.fromEntries(LODGING_FORM_FIELDS.map(({ name }) => [name, ""])),
+      lodgingCountUnknown: Object.fromEntries(LODGING_FORM_FIELDS.map(({ name }) => [name, false])),
+      lodgingUnknown: true,
+    }));
+  };
+
+  // Not offered once the Housing tab has room detail this form can't clear.
+  const canMarkLodgingUnknown =
+    formData.lodgingUnknown || !hasLodgingRoomDetail(existingBooking?.rentalFormDetails);
+
   const handleFillTestData = () => {
     setFormData({
       ...createInitialFormState(),
@@ -1721,6 +1821,49 @@ export default function CreateBooking({
   };
 
 
+  /*
+    Saves whatever has been entered, complete or not, without any booking
+    validation: nothing here creates a booking. Values are kept exactly as
+    typed; missing ones stay empty.
+  */
+  const handleSaveDraft = async () => {
+    if (!canSaveDraft || isSubmitting) return;
+
+    try {
+      setIsSubmitting(true);
+      setSubmitError("");
+      setWasSubmitted(false);
+      setDraftNotice("");
+
+      const draftId = savedDraft ? savedDraft.id : getNewBookingId();
+      const saved = await saveDraftWithClient(supabase, {
+        id: draftId,
+        form: { ...formData, hostName },
+        updatedAt: savedDraft?.updatedAt || "",
+      });
+
+      setSavedDraft({ id: saved.id, updatedAt: saved.updatedAt });
+      setShowMissing(true);
+      setSavedState(JSON.stringify([formData, hostName]));
+      setValidationErrors([]);
+      setDraftNotice(
+        missingFields.length
+          ? `Draft saved. Still needed before it can become a booking: ${missingFields.map((field) => field.label).join(", ")}.`
+          : "Draft saved. Everything required is filled in, so you can complete the booking whenever you're ready."
+      );
+    } catch (error) {
+      console.error("Could not save draft booking:", error);
+      // The form keeps every value the user typed.
+      setSubmitError(
+        error?.code
+          ? getBookingSaveErrorMessage(error)
+          : "The draft could not be saved. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -1728,6 +1871,7 @@ export default function CreateBooking({
 
     if (errors.length > 0) {
       setValidationErrors(errors);
+      setDraftNotice("");
       return;
     }
 
@@ -1737,6 +1881,7 @@ export default function CreateBooking({
       setIsSubmitting(true);
       setSubmitError("");
       setWasSubmitted(false);
+      setDraftNotice("");
 
       const approxGuestBreakdownTotal =
         getGuestTotal(
@@ -2001,6 +2146,9 @@ export default function CreateBooking({
             ? { housingUsage: lodgingSave.housingUsage }
             : {}),
 
+          // Saved as housingUsage above; the form rebuilds it from there.
+          lodgingCountUnknown: undefined,
+
           /* Optional secondary contact, saved with the booking details. */
           secondaryContactName:
             formData.secondaryContactName.trim(),
@@ -2081,7 +2229,15 @@ export default function CreateBooking({
 
       let savedBooking;
 
-      if (
+      if (savedDraft) {
+        // Removes the draft and creates the booking under its id, in one transaction.
+        savedBooking =
+          await completeDraftWithClient(
+            supabase,
+            savedDraft,
+            bookingToSave
+          );
+      } else if (
         isEditMode &&
         onBookingUpdated
       ) {
@@ -2117,11 +2273,9 @@ export default function CreateBooking({
           saved values.
         */
         if (savedBooking) {
-          setFormData(
-            createExistingBookingFormState(
-              savedBooking
-            )
-          );
+          const savedForm = createExistingBookingFormState(savedBooking);
+          setFormData(savedForm);
+          setSavedState(JSON.stringify([savedForm, hostName]));
         }
 
         return;
@@ -2137,11 +2291,13 @@ export default function CreateBooking({
 
       // The form resets for another booking, which needs its own id.
       newBookingIdRef.current = "";
+      setSavedDraft(null);
       setWasSubmitted(true);
 
-      setFormData(
-        createInitialFormState()
-      );
+      const blankForm = createInitialFormState();
+      setFormData(blankForm);
+      setHostName("");
+      setSavedState(JSON.stringify([blankForm, ""]));
 
     } catch (error) {
       console.error(
@@ -2183,8 +2339,14 @@ export default function CreateBooking({
           <h1>
             {isEditMode
               ? "Edit Booking Details"
-              : "Staff Facing: Group Booking Form"}
+              : savedDraft
+                ? "Draft Booking"
+                : "Staff Facing: Group Booking Form"}
           </h1>
+
+          {savedDraft && (
+            <span className="draft-badge">Draft: not a booking yet</span>
+          )}
 
             {/*
               Test data only in Dev Mode, and never on a form opened from an
@@ -2280,6 +2442,19 @@ export default function CreateBooking({
           </div>
         )}
 
+        {draftNotice && (
+          <div className="success-message" role="status">
+            <FaCheckCircle />
+
+            <div>
+              <strong>{draftNotice}</strong>
+              <span>
+                Drafts don't appear on the calendar, reports or guest portal, and don't hold any lodging. Find it later under Draft Bookings.
+              </span>
+            </div>
+          </div>
+        )}
+
         {validationErrors.length > 0 && (
           <div className="rental-error-message">
 
@@ -2297,6 +2472,12 @@ export default function CreateBooking({
                   </li>
                 ))}
               </ul>
+
+              {canSaveDraft && (
+                <span>
+                  Don't have these details yet? Use Save as Draft to keep what you've entered and finish it later.
+                </span>
+              )}
             </div>
 
           </div>
@@ -2318,7 +2499,7 @@ export default function CreateBooking({
         <form
           className="rental-form"
           onSubmit={handleSubmit}
-          data-tutorial-unsaved={JSON.stringify(formData) !== startingFormState ? "the booking form" : undefined}
+          data-tutorial-unsaved={hasUnsavedChanges ? "the booking form" : undefined}
         >
 
           {/* ===================================================
@@ -2360,7 +2541,7 @@ export default function CreateBooking({
 
               <div className="rental-field-grid">
 
-                <label className="rental-field rental-field-full">
+                <label className={`rental-field rental-field-full${missingClass("organizationName")}`}>
                   <span>Guest Group Name *</span>
 
                   <input
@@ -2374,7 +2555,7 @@ export default function CreateBooking({
                   />
                 </label>
 
-                <label className="rental-field">
+                <label className={`rental-field${missingClass("contactName")}`}>
                   <span>Primary Contact *</span>
 
                   <input
@@ -2389,7 +2570,7 @@ export default function CreateBooking({
                 </label>
 
 
-                <label className="rental-field">
+                <label className={`rental-field${missingClass("retreatType")}`}>
                   <span>Retreat Type *</span>
 
                   <select
@@ -2434,7 +2615,7 @@ export default function CreateBooking({
 
                     <div className="rental-stay-schedule-fields">
 
-                      <label className="rental-field">
+                      <label className={`rental-field${missingClass("startDate")}`}>
                         <span>Date *</span>
 
                         <input
@@ -2470,7 +2651,7 @@ export default function CreateBooking({
 
                     <div className="rental-stay-schedule-fields">
 
-                      <label className="rental-field">
+                      <label className={`rental-field${missingClass("endDate")}`}>
                         <span>Date *</span>
 
                         <input
@@ -2617,7 +2798,7 @@ export default function CreateBooking({
 
             <div className="rental-section-body">
 
-              <div className="rental-subsection" data-tutorial-target="booking-form-guests">
+              <div className={`rental-subsection${missingClass("guestCount")}`} data-tutorial-target="booking-form-guests">
                 <h3>Approximate Guests</h3>
 
                 <div className="rental-field-grid rental-approx-guests-grid">
@@ -3345,8 +3526,27 @@ export default function CreateBooking({
               <LodgingLinensFields
                 values={formData}
                 onChange={(name, value) =>
-                  setFormData((current) => ({ ...current, [name]: value }))
+                  setFormData((current) => {
+                    const next = { ...current, [name]: value };
+                    // Typing a number means the number is known now.
+                    if (Number(value) > 0 && current.lodgingCountUnknown?.[name]) {
+                      next.lodgingCountUnknown = { ...current.lodgingCountUnknown, [name]: false };
+                    }
+                    return next;
+                  })
                 }
+                onToggleUnknownCount={(name) =>
+                  setFormData((current) => {
+                    const turningOn = !current.lodgingCountUnknown?.[name];
+                    return {
+                      ...current,
+                      // An unknown number replaces a typed one.
+                      ...(turningOn ? { [name]: "" } : {}),
+                      lodgingCountUnknown: { ...(current.lodgingCountUnknown || {}), [name]: turningOn },
+                    };
+                  })
+                }
+                onToggleLodgingUnknown={canMarkLodgingUnknown ? handleToggleLodgingUnknown : undefined}
               />
 
             </div>
@@ -3441,7 +3641,42 @@ export default function CreateBooking({
               SAVE
           =================================================== */}
 
+          {canSaveDraft && missingFields.length > 0 && (savedDraft || hasUnsavedChanges) && (
+            <p className="draft-still-needed" role="status">
+              <strong>Still needed to create the booking:</strong>{" "}
+              {missingFields.map((field) => field.label).join(", ")}
+            </p>
+          )}
+
           <div className="form-actions" data-tutorial-target="booking-form-save">
+            {canSaveDraft && (
+              <button
+                className="draft-save-button"
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSaveDraft}
+                data-tutorial-guard
+              >
+                {savedDraft ? "Save Draft" : "Save as Draft"}
+              </button>
+            )}
+
+            {canSaveDraft && (
+              <button
+                className="draft-show-missing-button"
+                type="button"
+                aria-pressed={showMissing && missingFields.length > 0}
+                disabled={missingFields.length === 0}
+                onClick={toggleShowMissing}
+              >
+                {missingFields.length === 0
+                  ? "Nothing missing"
+                  : showMissing
+                    ? "Hide missing fields"
+                    : `Show missing fields (${missingFields.length})`}
+              </button>
+            )}
+
             <button
               type="submit"
               disabled={isSubmitting}
@@ -3451,7 +3686,9 @@ export default function CreateBooking({
                 ? "Saving..."
                 : isEditMode
                   ? "Save Changes"
-                  : "Save Guest Group"}
+                  : savedDraft
+                    ? "Complete Booking"
+                    : "Save Guest Group"}
             </button>
           </div>
 

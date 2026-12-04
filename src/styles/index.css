@@ -21,6 +21,7 @@
 /* Office screens */
 @import "./views/CalendarView.css";
 @import "./views/Hosting.css";
+@import "./views/DraftBookings.css";
 @import "./views/InquiryPipeline.css";
 @import "./views/SpreadsheetView.css";
 @import "./views/ContactsView.css";

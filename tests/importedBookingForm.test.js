@@ -3,9 +3,15 @@ import assert from "node:assert/strict";
 
 import {
   applyLodgingChange,
+  applyLodgingUnknownToggle,
+  applyUnknownCountToggle,
   buildImportedBookingSave,
   createImportedBookingFormState,
 } from "../src/utils/importedBookingForm.js";
+import {
+  getBookingLodgingAssignments,
+  getBookingLodgingDisplayText,
+} from "../src/utils/lodgingUtils.js";
 
 const NOW = "2026-12-04T12:00:00.000Z";
 const imported = () => ({
@@ -89,4 +95,54 @@ test("a changed inquiry date sets submittedAt and is kept on re-import", () => {
   assert.equal(saved.submittedAt, "2026-02-01T12:00:00.000Z");
   assert.equal(saved.rentalFormDetails.inquiryDate, "2026-02-01");
   assert.equal(saved.rentalFormDetails.staffEditedFields.inquiryDate, NOW);
+});
+
+test("imported booking: a building used with an unknown number saves like the Housing tab's mark", () => {
+  const booking = { ...imported(), roomName: "Unassigned" };
+  let form = createImportedBookingFormState(booking);
+  assert.deepEqual(form.lodgingCountUnknown, {});
+  form = applyUnknownCountToggle(form, booking, "lodgingDothan");
+  assert.equal(form.buildingsRooms, "Dothan: count unknown");
+
+  const saved = buildImportedBookingSave(booking, form, NOW);
+  assert.equal(saved.buildingsRooms, "Dothan: count unknown");
+  assert.equal(saved.rentalFormDetails.housingUsage.lodgingDothan, true);
+  assert.equal(saved.rentalFormDetails.importedLodgingText, "Bethel 20");
+  assert.equal(saved.rentalFormDetails.lodgingCountUnknown, undefined, "form-only marks are not stored");
+  const [assignment] = getBookingLodgingAssignments(saved);
+  assert.equal(assignment.label, "Dothan");
+  assert.equal(assignment.count, null);
+
+  // Reopening shows the mark; typing a number replaces it.
+  let reopened = createImportedBookingFormState(saved);
+  assert.deepEqual(reopened.lodgingCountUnknown, { lodgingDothan: true });
+  reopened = applyLodgingChange(reopened, saved, "lodgingDothan", "9");
+  assert.equal(reopened.lodgingCountUnknown.lodgingDothan, false);
+  assert.equal(buildImportedBookingSave(saved, reopened, NOW).buildingsRooms, "Dothan: 9");
+});
+
+test("imported booking: lodging not known yet clears the sheet's lodging and says so", () => {
+  const booking = imported();
+  const form = applyLodgingUnknownToggle(createImportedBookingFormState(booking));
+  const saved = buildImportedBookingSave(booking, form, NOW);
+
+  assert.equal(saved.rentalFormDetails.lodgingUnknown, true);
+  assert.equal(saved.buildingsRooms, "");
+  assert.equal(saved.roomName, "Unassigned");
+  assert.equal(saved.rentalFormDetails.importedLodgingText, "Bethel 20; Bethel", "the sheet text is kept as a note");
+  assert.deepEqual(getBookingLodgingAssignments(saved), [], "no building is held");
+  assert.equal(getBookingLodgingDisplayText(saved), "Lodging not known yet");
+  assert.equal(saved.rentalFormDetails.staffEditedFields.lodgingUnknown, NOW, "re-imports keep it");
+
+  // Turning it off again is saved too.
+  const undone = buildImportedBookingSave(saved, applyLodgingUnknownToggle(createImportedBookingFormState(saved)), NOW);
+  assert.equal(undone.rentalFormDetails.lodgingUnknown, false);
+});
+
+test("imported booking: an untouched save leaves the lodging choices alone", () => {
+  const booking = imported();
+  const saved = buildImportedBookingSave(booking, createImportedBookingFormState(booking), NOW);
+  assert.equal(saved.rentalFormDetails.lodgingUnknown, undefined);
+  assert.equal(saved.rentalFormDetails.housingUsage, undefined);
+  assert.equal(saved.buildingsRooms, "Bethel 20");
 });

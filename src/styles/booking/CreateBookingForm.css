@@ -350,6 +350,7 @@
 
 .rental-lodging-field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -406,7 +407,9 @@
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.75rem;
   margin-top: 2px;
 }
 
@@ -491,6 +494,11 @@
 
   .form-actions {
     justify-content: stretch;
+  }
+
+  /* The message wraps below the button here, so the arrow would point the wrong way. */
+  .rental-lodging-unknown-arrow {
+    display: none;
   }
 
   .form-actions button {
@@ -664,6 +672,83 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+}
+
+/*
+  "Staying here, but number unknown?" on each building, and "Lodging not known
+  yet?" for the section: neutral outline until chosen, then yellow.
+*/
+.rental-lodging-count-unknown {
+  flex: 1 1 100%;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--n-line-2, #d9dde5);
+  border-radius: 0.375rem;
+  background: var(--n-surface, #ffffff);
+  color: var(--n-text-2, #565d6b);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rental-lodging-count-unknown:hover {
+  border-color: var(--n-violet-line, #c7c3f0);
+  color: var(--n-violet-text, #4f46c7);
+}
+
+.rental-lodging-count-unknown[aria-pressed="true"] {
+  border-color: var(--n-amber-line, #d9a53a);
+  background: var(--n-amber-bg-2, #f6dc8f);
+  color: var(--n-amber-text, #5c430b);
+}
+
+.rental-lodging-field.is-count-unknown {
+  border-color: var(--n-amber-line, #d9a53a);
+  background: var(--n-amber-bg, #fff9ea);
+}
+
+.rental-lodging-unknown-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 1rem;
+  color: var(--n-text-3, #6b7385);
+  font-size: 0.9rem;
+}
+
+.rental-lodging-unknown-bar.is-on {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--n-amber-line, #ecd9a6);
+  border-radius: 0.5rem;
+  background: var(--n-amber-bg, #fff9ea);
+  color: var(--n-amber-text, #6b5b2e);
+}
+
+.rental-lodging-unknown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--n-line-3, #cfd3de);
+  border-radius: 0.5rem;
+  background: var(--n-surface, #ffffff);
+  color: var(--n-text, #3f4651);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rental-lodging-unknown-toggle:hover {
+  border-color: var(--n-violet-line, #b9b3ef);
+  color: var(--n-violet-text, #4f46c7);
+}
+
+.rental-lodging-unknown-toggle[aria-pressed="true"] {
+  border-color: var(--n-amber-line, #d9a53a);
+  background: var(--n-amber-bg-2, #f6dc8f);
+  color: var(--n-amber-text, #5c430b);
 }
 
 /* =========================================================
@@ -1333,4 +1418,85 @@
   height: 1.1rem;
   accent-color: var(--n-accent-solid, var(--button-hover));
   cursor: pointer;
+}
+
+/* =========================================================
+   Draft bookings (Save as Draft / Complete Booking)
+========================================================= */
+
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px dashed var(--n-amber-line, #d9b75c);
+  border-radius: 999px;
+  background: var(--n-amber-bg, #fff6dc);
+  color: var(--n-amber-text, #6b5212);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* A required field a draft (or a refused save) still lacks. */
+.rental-field.is-missing input,
+.rental-field.is-missing select {
+  border-color: var(--n-amber-line, #d9a53a);
+  box-shadow: 0 0 0 3px var(--n-amber-ring, rgba(217, 165, 58, 0.18));
+}
+
+.rental-field.is-missing > span::after,
+.rental-subsection.is-missing > h3::after {
+  content: " · still needed";
+  color: var(--n-amber-text, #8a6514);
+  font-weight: 600;
+}
+
+.rental-subsection.is-missing {
+  border-radius: 0.5rem;
+  outline: 2px dashed var(--n-amber-line, #d9a53a);
+  outline-offset: 0.4rem;
+}
+
+.draft-still-needed {
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--n-amber-line, #ecd9a6);
+  border-radius: 0.5rem;
+  background: var(--n-amber-bg, #fff9ea);
+  color: var(--n-amber-text, #6b5b2e);
+  font-size: 0.95rem;
+}
+
+.form-actions .draft-save-button {
+  border: 1px solid var(--border-strong, #c9cddb);
+  background: var(--n-surface, #ffffff);
+  color: var(--text-main, #1f2433);
+}
+
+/* Same amber as the missing-field highlight it turns on. */
+.form-actions .draft-show-missing-button {
+  border: 2px dashed var(--n-amber-line, #d9a53a);
+  background: var(--n-amber-bg, #fff9ea);
+  color: var(--n-amber-text, #7a5a12);
+}
+
+.form-actions .draft-show-missing-button:hover:not(:disabled),
+.form-actions .draft-show-missing-button[aria-pressed="true"] {
+  border-style: solid;
+  background: var(--n-amber-bg-2, #f6dc8f);
+  color: var(--n-amber-text, #5c430b);
+  box-shadow: none;
+}
+
+.form-actions .draft-show-missing-button:disabled {
+  cursor: default;
+}
+
+.form-actions .draft-save-button:hover:not(:disabled) {
+  background: var(--n-surface-2, #f3f4f8);
+  color: var(--text-main, #1f2433);
+  box-shadow: none;
 }

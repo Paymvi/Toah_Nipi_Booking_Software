@@ -32,7 +32,7 @@ test("version 5 backups carry the Group Map, verify, and detect tampering in it"
     { bookings: [{ id: "b1" }], organizations: groups, organizationNameLinks: links },
     { hash: sha }
   );
-  assert.equal(backup.schemaVersion, 5);
+  assert.ok(backup.schemaVersion >= 5);
   assert.equal(backup.summary.organizationCount, 4);
   assert.equal(backup.summary.organizationNameLinkCount, 3);
   assert.deepEqual(validateBackupShape(backup).errors, []);

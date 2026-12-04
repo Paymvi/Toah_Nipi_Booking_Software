@@ -849,7 +849,11 @@ const overviewLinenPieces =
             ) : (
               <BookingOverviewEmptyRow
                 title="Buildings"
-                label={isMasterRecord ? "None recorded" : "None assigned"}
+                label={
+                  details?.lodgingUnknown === true
+                    ? "Not known yet"
+                    : isMasterRecord ? "None recorded" : "None assigned"
+                }
                 explanation="Assignments made on the Housing tab appear here. Building capacities:"
               >
                 {lodgingTable}

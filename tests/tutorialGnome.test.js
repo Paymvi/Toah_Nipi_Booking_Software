@@ -168,7 +168,10 @@ test("demo examples follow one fictional booking and use values the screens acce
 test("both save buttons are guarded during demonstrations", () => {
   const guarded = appSource.match(/data-tutorial-guard/g) || [];
   assert.ok(guarded.length >= 2);
-  assert.match(appSource, /data-tutorial-target="booking-form-save">\s*<button\s+type="submit"\s+disabled=\{isSubmitting\}\s+data-tutorial-guard/);
+  const saveRow = appSource.match(/data-tutorial-target="booking-form-save">([\s\S]*?)<\/div>/)[1];
+  assert.match(saveRow, /<button\s+type="submit"\s+disabled=\{isSubmitting\}\s+data-tutorial-guard/);
+  // Save as Draft writes too, so demonstrations block it as well.
+  assert.match(saveRow, /className="draft-save-button"[\s\S]*?data-tutorial-guard/);
 });
 
 test("categories only include tutorials that exist", () => {

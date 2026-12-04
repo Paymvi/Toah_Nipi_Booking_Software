@@ -24,6 +24,7 @@ import {
   FaUserShield,
   FaConciergeBell,
   FaShieldAlt,
+  FaRegEdit,
 } from "react-icons/fa";
 
 import { supabase } from "../lib/supabaseClient";
@@ -125,6 +126,7 @@ import ThemeToggle from "../components/ThemeToggle";
 
 import ContactsView from "./ContactsView";
 import CreateBooking from "./CreateBooking";
+import DraftBookingsView from "./DraftBookingsView";
 import GuestInquiriesView from "./GuestInquiriesView";
 import HostingDetailView from "./HostingDetailView";
 import HostingView from "./HostingView";
@@ -144,6 +146,7 @@ const INQUIRY_SPREADSHEET_VIEW_NAME = "Inquiry Spreadsheet";
 const ROUTES = {
   Dashboard: "/dashboard",
   Form: "/form",
+  "Draft Bookings": "/drafts",
   "Portal View": "/portal-admin",
 
   "Calendar View": "/calendar",
@@ -507,6 +510,8 @@ export default function Dashboard() {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [bookingDetailTab, setBookingDetailTab] = useState("Overview");
   const [bookingFormSeed, setBookingFormSeed] = useState(null);
+  // The draft the booking form is continuing ({ id, form, updatedAt }); null for a new form.
+  const [openDraft, setOpenDraft] = useState(null);
 
   // The address alone decides the view. A record shows once it is loaded; until then the page behind it does.
   const bookingReturnView = VIEW_BY_PATH[location.pathname] || "Dashboard";
@@ -517,6 +522,13 @@ export default function Dashboard() {
       ? !selectedBooking?.id
       : String(selectedBooking?.id) === detailRequest.id);
   const activeView = isDetailLoaded ? detailRequest.view : bookingReturnView;
+
+  // Leaving the form by any route (sidebar, Back) closes the draft, so New Booking starts blank.
+  const [draftCheckedView, setDraftCheckedView] = useState(activeView);
+  if (draftCheckedView !== activeView) {
+    setDraftCheckedView(activeView);
+    if (activeView !== "Form") setOpenDraft(null);
+  }
   // Every way in counts (Back from a booking, a direct link), not just the sidebar: without this the page is blank.
   if (activeView === SPREADSHEET_VIEW_NAME && !hasOpenedSpreadsheetView) setHasOpenedSpreadsheetView(true);
 
@@ -2336,6 +2348,7 @@ export default function Dashboard() {
 
     setGuestBookingSource(null);
     setBookingFormSeed(null);
+    setOpenDraft(null);
 
     if (savedBooking?.id) {
       setPublicInquiries((currentInquiries) => [
@@ -2685,6 +2698,7 @@ export default function Dashboard() {
             onClick={() => {
               setSelectedBooking(null);
               setBookingFormSeed(null);
+              setOpenDraft(null);
               setGuestBookingSource(null);
               setBookingFormNotice(null);
               setBookingDetailTab("Overview");
@@ -2693,6 +2707,22 @@ export default function Dashboard() {
           >
             <FaClipboardList />
             <span>Form</span>
+          </button>
+
+          <button
+            className={`sidebar-link ${
+              activeView === "Draft Bookings" ? "sidebar-link-active" : ""
+            }`}
+            type="button"
+            title="Draft Bookings"
+            onClick={() => {
+              setSelectedBooking(null);
+              setBookingDetailTab("Overview");
+              navigate("/drafts")
+            }}
+          >
+            <FaRegEdit />
+            <span>Draft Bookings</span>
           </button>
 
           <button
@@ -2961,9 +2991,11 @@ export default function Dashboard() {
 
             <CreateBooking
               key={
+                (openDraft && `draft-${openDraft.id}`) ||
                 bookingFormSeed?.id ||
                 "blank-booking-form"
               }
+              draft={openDraft}
                             initialInquiry={bookingFormSeed}
               isDevMode={isDevMode}
               staffUsers={staffUsers}
@@ -2971,6 +3003,24 @@ export default function Dashboard() {
               onBookingCreated={handleBookingCreated}
             />
           </section>
+        ) : activeView === "Draft Bookings" ? (
+          <DraftBookingsView
+            canEdit={!isViewOnlyAccount}
+            onOpenDraft={(draft) => {
+              if (!draft) return;
+              setBookingFormSeed(null);
+              setGuestBookingSource(null);
+              setBookingFormNotice(null);
+              setOpenDraft(draft);
+              navigate("/form");
+            }}
+            onNewBooking={() => {
+              setBookingFormSeed(null);
+              setGuestBookingSource(null);
+              setBookingFormNotice(null);
+              navigate("/form");
+            }}
+          />
         ) : activeView === "Inquiry Record Detail" ? (
           <InquiryRecordDetailView
             booking={selectedBooking}

@@ -471,7 +471,8 @@ export default function DashboardBackups({
           `${bookings.length} bookings, ${backup.summary.guestInquiryCount} website inquiries, ` +
           `${backup.summary.portalChecklistItemCount} portal tasks, ${backup.summary.portalDocumentCount} portal documents, ` +
           `${backup.summary.bookingChangeLogCount} booking change history entries, ` +
-          `${backup.summary.organizationCount} Group Map groups with ${backup.summary.organizationNameLinkCount} linked names ` +
+          `${backup.summary.organizationCount} Group Map groups with ${backup.summary.organizationNameLinkCount} linked names, ` +
+          `${backup.summary.bookingDraftCount} draft bookings ` +
           `and a list of ${backup.summary.storageManifestCount} uploaded files were saved. ` +
           "The uploaded files themselves are not copied into the backup. " +
           (missingSections.length
@@ -824,6 +825,7 @@ export default function DashboardBackups({
           ["guestInquiries", "portalChecklistItems", "portalDocuments"]
             .concat(selectedBackup.schemaVersion >= 3 ? ["portalSignatures"] : [])
             .concat(selectedBackup.schemaVersion >= 4 ? ["bookingChangeLog"] : [])
+            .concat(selectedBackup.schemaVersion >= 6 ? ["bookingDrafts"] : [])
             .map((key) => {
               const label = BACKUP_SECTIONS.find((section) => section.key === key)?.label;
               const result = supportingResults[key];
