@@ -54,7 +54,8 @@ class PageLoadError extends Component {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    // Address changes land in the same render as the state set beside them; as transitions they could land late and undo it.
+    <BrowserRouter useTransitions={false}>
 
       <StaffAuthGate>
         <PageLoadError>

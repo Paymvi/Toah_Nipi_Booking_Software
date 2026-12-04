@@ -165,6 +165,24 @@ const VIEW_BY_PATH = Object.fromEntries(
   Object.entries(ROUTES).map(([view, path]) => [path, view])
 );
 
+/*
+  An open record lives in the address, on top of the page Back returns to
+  (/calendar?booking=ID), so refresh, browser Back/Forward and copied links
+  keep it. "new" is an unsaved hosting record.
+*/
+const DETAIL_VIEW_BY_PARAM = {
+  booking: "Booking Detail",
+  inquiry: "Inquiry Record Detail",
+  hosting: "Hosting Detail",
+};
+const NEW_RECORD_ID = "new";
+
+function getDetailRequest(search) {
+  const params = new URLSearchParams(search);
+  const param = Object.keys(DETAIL_VIEW_BY_PARAM).find((key) => params.get(key));
+  return param ? { view: DETAIL_VIEW_BY_PARAM[param], id: params.get(param) } : null;
+}
+
 const SPREADSHEET_REVEAL_LOADING_MS = 160;
 
 function getSavedDashboardFilterValue(key, fallbackValue = "") {
@@ -359,19 +377,7 @@ export default function Dashboard() {
 
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
-  const [activeView, setActiveView] = useState(() => VIEW_BY_PATH[location.pathname] || "Dashboard");
-
-
-
-  // The address decides the view: on load, and whenever it changes (links, Back, navigate()).
-  const [viewPath, setViewPath] = useState(location.pathname);
-  if (viewPath !== location.pathname) {
-    setViewPath(location.pathname);
-    setActiveView(VIEW_BY_PATH[location.pathname] || "Dashboard");
-  }
   const [hasOpenedSpreadsheetView, setHasOpenedSpreadsheetView] = useState(false);
-  // Every way in counts (Back from a booking, a direct link), not just the sidebar: without this the page is blank.
-  if (activeView === SPREADSHEET_VIEW_NAME && !hasOpenedSpreadsheetView) setHasOpenedSpreadsheetView(true);
   const [isSpreadsheetRevealLoading, setIsSpreadsheetRevealLoading] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const isCompactNav = useIsCompactNav();
@@ -500,19 +506,27 @@ export default function Dashboard() {
 
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [bookingDetailTab, setBookingDetailTab] = useState("Overview");
-  const [bookingReturnView, setBookingReturnView] = useState(SPREADSHEET_VIEW_NAME);
   const [bookingFormSeed, setBookingFormSeed] = useState(null);
+
+  // The address alone decides the view. A record shows once it is loaded; until then the page behind it does.
+  const bookingReturnView = VIEW_BY_PATH[location.pathname] || "Dashboard";
+  const detailRequest = getDetailRequest(location.search);
+  const isDetailLoaded =
+    !!detailRequest &&
+    (detailRequest.id === NEW_RECORD_ID
+      ? !selectedBooking?.id
+      : String(selectedBooking?.id) === detailRequest.id);
+  const activeView = isDetailLoaded ? detailRequest.view : bookingReturnView;
+  // Every way in counts (Back from a booking, a direct link), not just the sidebar: without this the page is blank.
+  if (activeView === SPREADSHEET_VIEW_NAME && !hasOpenedSpreadsheetView) setHasOpenedSpreadsheetView(true);
 
   /*
     A calendar stays mounted (hidden) behind the booking it opened, so its
     view, week, filters and availability summary are still there on Back.
     A hidden element loses its scroll offsets, so those are put back here.
   */
-  const isRecordDetailOpen =
-    activeView === "Booking Detail" ||
-    activeView === "Inquiry Record Detail" ||
-    activeView === "Hosting Detail";
-  const keptCalendarView = isRecordDetailOpen ? bookingReturnView : activeView;
+  const isRecordDetailOpen = isDetailLoaded;
+  const keptCalendarView = bookingReturnView;
   const calendarReturnPointRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -719,12 +733,58 @@ export default function Dashboard() {
     }
   };
 
+  /*
+    Opened in this tab: step back, so this button and the browser's Back
+    agree. Opened from a link or a refresh: drop the record from the address.
+    selectedBooking is left alone: the address closes the view, and clearing
+    it first would make the loader below fetch the record again.
+  */
   const closeBookingDetail = () => {
-    setSelectedBooking(null);
-    // Detail views have no URL of their own: navigate() alone changes nothing when the path already matches.
-    setActiveView(bookingReturnView);
-    navigate(ROUTES[bookingReturnView]);
+    if (location.state?.openedInApp) {
+      navigate(-1);
+    } else {
+      navigate(location.pathname, { replace: true });
+    }
   };
+
+  // Refresh, a copied link or browser Forward: load the record the address names.
+  const requestedRecordId =
+    detailRequest && detailRequest.id !== NEW_RECORD_ID && !isDetailLoaded
+      ? detailRequest.id
+      : null;
+
+  useEffect(() => {
+    if (!requestedRecordId) return undefined;
+
+    let cancelled = false;
+    const dropRecordFromAddress = (message) => {
+      alert(message);
+      navigate(window.location.pathname, { replace: true });
+    };
+
+    fetchBookingById(requestedRecordId).then(
+      (record) => {
+        if (cancelled) return;
+        if (record) {
+          setSelectedBooking(normalizeInquiry(record));
+          setBookingDetailTab("Overview");
+          return;
+        }
+        dropRecordFromAddress("This record no longer exists. It may have been deleted.");
+      },
+      (error) => {
+        if (cancelled) return;
+        console.error("Could not open record:", error);
+        dropRecordFromAddress("Could not open this record. Check your connection and try again.");
+      }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+    // navigate changes with every address change; only a new record id should refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedRecordId]);
 
   const deleteSingleBooking = async (booking) => {
     if (!booking?.id) {
@@ -822,6 +882,14 @@ export default function Dashboard() {
       setSelectedBooking(
         savedBooking
       );
+
+      // A new hosting record gets its own address once saved, so refresh and Back find it.
+      if (detailRequest?.id === NEW_RECORD_ID && savedBooking?.id) {
+        navigate(`${location.pathname}?hosting=${encodeURIComponent(savedBooking.id)}`, {
+          replace: true,
+          state: location.state,
+        });
+      }
 
       return savedBooking;
     } catch (error) {
@@ -2074,37 +2142,35 @@ export default function Dashboard() {
       setGuestBookingSource(null);
     }
 
-    setActiveView(nextView);
     navigate(ROUTES[nextView] || "/dashboard");
   };
 
-  const openHostingDetail = (record, returnView = "Hosting") => {
-    setBookingReturnView(returnView);
+  // Puts the record in the address on top of returnView's page; see getDetailRequest.
+  const showRecord = (param, record, returnView, navigateOptions) => {
     setSelectedBooking(record);
-    setActiveView("Hosting Detail");
+    setBookingDetailTab("Overview");
+    navigate(
+      `${ROUTES[returnView] || location.pathname}?${param}=${encodeURIComponent(record?.id ?? NEW_RECORD_ID)}`,
+      { state: { openedInApp: true }, ...navigateOptions }
+    );
   };
 
+  const openHostingDetail = (record, returnView = "Hosting", navigateOptions) =>
+    showRecord("hosting", record, returnView, navigateOptions);
+
   // Hosting always opens in its own detail view, wherever it was found.
-  const openBookingDetail = (booking, returnView = SPREADSHEET_VIEW_NAME) => {
+  const openBookingDetail = (booking, returnView = SPREADSHEET_VIEW_NAME, navigateOptions) => {
     if (isHostRecord(booking)) {
-      openHostingDetail(booking, returnView);
+      openHostingDetail(booking, returnView, navigateOptions);
       return;
     }
-    setBookingReturnView(returnView);
-    setSelectedBooking(booking);
-    setBookingDetailTab("Overview");
-    setActiveView("Booking Detail");
+    showRecord("booking", booking, returnView, navigateOptions);
   };
 
   const openInquiryRecordDetail = (
     booking,
     returnView = INQUIRY_SPREADSHEET_VIEW_NAME
-  ) => {
-    setBookingReturnView(returnView);
-    setSelectedBooking(booking);
-    setBookingDetailTab("Overview");
-    setActiveView("Inquiry Record Detail");
-  };
+  ) => showRecord("inquiry", booking, returnView);
 
   /*
     Calendars pass only an id. The row is read fresh because a calendar can
@@ -2200,11 +2266,12 @@ export default function Dashboard() {
 
     try {
       const saved = normalizeInquiry(await saveBookingEdits(next, { allowClassificationChange: true }));
+      // Replaces the old address, so Back lands on the page where the record now lives.
+      const replaceOldAddress = { replace: true, state: null };
       if (toHosting) {
-        // Back then lands on the Hosting page, where the record now lives.
-        openHostingDetail(saved, "Hosting");
+        openHostingDetail(saved, "Hosting", replaceOldAddress);
       } else {
-        openBookingDetail(saved, SPREADSHEET_VIEW_NAME);
+        openBookingDetail(saved, SPREADSHEET_VIEW_NAME, replaceOldAddress);
       }
     } catch {
       // saveBookingEdits already explained the failure; nothing changed.
@@ -2233,7 +2300,7 @@ export default function Dashboard() {
       alert("This record is not in the loaded list. Refresh and try again.");
       return;
     }
-    openBookingDetail(record, bookingReturnView);
+    openBookingDetail(record, bookingReturnView, { replace: true, state: location.state });
   };
 
   const startBookingFromInquiry = (booking) => {

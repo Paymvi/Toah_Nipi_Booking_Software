@@ -60,3 +60,9 @@ public_schema*.sql
 
 # Calendar merge notes: kept locally, not in the public repo
 /docs/CALENDAR_MERGE.md
+
+# Tutorial gnome opportunities report: kept locally, not in the public repo
+/TUTORIAL_GNOME_OPPORTUNITIES.md
+
+# Routing stability notes: kept locally, not in the public repo
+/docs/ROUTING_STABILITY.md
