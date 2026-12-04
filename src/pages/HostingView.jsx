@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { loadExcelJS } from "../utils/loadLibraries";
 import { FaConciergeBell, FaDownload, FaPlus } from "react-icons/fa";
 
-import CalendarView from "./CalendarView";
 import LodgingCalendarView from "./LodgingCalendarView";
 import {
   getBookingDisplayState,
@@ -14,7 +13,7 @@ import { formatDateRange } from "../utils/dateUtils";
 
 /*
   Hosting: internal use of the property, kept apart from guest bookings.
-  The two calendars are the regular calendar components fed hosting
+  The calendar is the regular calendar component fed hosting
   records only; the lodging availability check still counts guest
   bookings (hiddenOccupancy), so a room a group holds never looks free.
 */
@@ -22,7 +21,6 @@ import { formatDateRange } from "../utils/dateUtils";
 const MODE_STORAGE_KEY = "toahNipiHostingMode";
 const MODES = [
   { value: "calendar", label: "Calendar" },
-  { value: "lodging", label: "Lodging calendar" },
   { value: "sheet", label: "Spreadsheet" },
 ];
 
@@ -153,23 +151,13 @@ export default function HostingView({
       </header>
 
       {mode === "calendar" && (
-        <CalendarView
-          {...calendarProps}
-          datedInquiries={datedHosting}
-          selectedMonthInquiries={monthHosting}
-          onOpenBooking={onOpenRecordById}
-          eyebrow="Hosting"
-        />
-      )}
-
-      {mode === "lodging" && (
         <LodgingCalendarView
           {...calendarProps}
           datedInquiries={datedHosting}
           selectedMonthInquiries={monthHosting}
           hiddenOccupancy={datedGuestBookings}
           onOpenBooking={onOpenRecordById}
-          eyebrow="Hosting · Lodging"
+          eyebrow="Hosting"
         />
       )}
 

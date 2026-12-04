@@ -108,7 +108,7 @@ const SECTIONS = [
       {
         id: "stay",
         target: "inquiry-stay",
-        show: "Check the requested dates and guest counts before going further. The Lodging Calendar shows which buildings are free.",
+        show: "Check the requested dates and guest counts before going further. The Calendar's availability lookup shows which buildings are free.",
       },
       {
         id: "reported",

@@ -115,9 +115,10 @@ function AppRoutes() {
             element={<Dashboard />} 
           />
 
+          {/* The Lodging Calendar became the only calendar; old links still land there. */}
           <Route 
             path="/lodging-calendar" 
-            element={<Dashboard />} 
+            element={<Navigate to="/calendar" replace />} 
           />
 
           <Route 

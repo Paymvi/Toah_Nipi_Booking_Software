@@ -40,8 +40,7 @@ It replaces the yearly booking spreadsheets with one shared, sign-in-protected s
 |---|---|
 | See who is on site today and who arrives this week | **Dashboard** |
 | Add a new booking or change an existing one | **New Booking** on the Dashboard, or **Form** |
-| See the season at a glance and open any group | **Main Calendar** |
-| Check which buildings are free on which dates | **Lodging Calendar** |
+| See the season at a glance, open any group, and check which buildings are free | **Calendar** |
 | Set up a group's checklist and documents, and review what they sent | **Portals** |
 | Review requests sent from the website inquiry form | **Guest Inquiries** |
 | Search, filter and sort every booking like a spreadsheet | **Master Spreadsheet** and **Inquiry Spreadsheet** |
@@ -52,9 +51,9 @@ It replaces the yearly booking spreadsheets with one shared, sign-in-protected s
 
 ### A quick tour
 
-**Main Calendar.** Every confirmed group appears as a bar across its dates, with today highlighted. Switch between Month, Week and Year, and click any group to open it.
+**Calendar.** Every booked group appears as a bar across its dates, coloured by its building, with today highlighted. Switch between Month, Week and Year, filter by building, turn on Show inquiries or Show cancelled, and click any group to open it. The availability lookup at the top shows which buildings are free for a date range.
 
-![The Main Calendar in Month view, showing fictional groups as bars across their stay dates and today's date highlighted](docs/images/calendar.png)
+![The Calendar in Month view, showing fictional groups as bars across their stay dates and today's date highlighted](docs/images/calendar.png)
 
 *Checkboxes at the top can also show cancelled, waitlisted, archived and host records.*
 

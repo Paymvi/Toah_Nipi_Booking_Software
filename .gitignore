@@ -52,3 +52,11 @@ public_schema*.sql
 # (shared login, pending grants, admin tools); the repo is public
 /FEATURE_VALUE_AUDIT.md
 /UPDATED_FEATURE_VALUE_AUDIT.md
+
+# Cloudflare security-audit skill output (findings, ledger, sandbox artifacts, a live schema dump copy);
+# like the audits above it lists weaknesses, and the repo is public
+/security-audit/
+/security-audit-cloudflare/
+
+# Calendar merge notes: kept locally, not in the public repo
+/docs/CALENDAR_MERGE.md

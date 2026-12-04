@@ -190,7 +190,7 @@ test("search matches title, description, category and keywords", () => {
   assert.deepEqual(ids("zzz nothing"), []);
 });
 
-test("calendar heading label matches the Main Calendar format", () => {
+test("calendar heading label matches the Calendar format", () => {
   assert.equal(getCurrentMonthLabel(new Date(2026, 10, 2)), "November 2026");
 });
 
@@ -912,24 +912,23 @@ test("hosting is explained as separate from guest bookings wherever it matters",
   assert.match(text("reports"), /Hosting is internal/);
 });
 
-test("the calendar walkthrough covers both calendars, and every part starts on its own screen", () => {
+test("the calendar walkthrough covers the one Calendar, and every part starts on it", () => {
   assert.deepEqual(CALENDAR_WALKTHROUGH.sections.map((section) => section.id), ["move", "read", "lodging", "availability"]);
   assert.equal(CALENDAR_TOPICS.length, CALENDAR_WALKTHROUGH.sections.length);
 
   for (const topic of CALENDAR_TOPICS) {
     assert.equal(topic.parentId, "calendar");
     const first = topic.steps[0];
-    assert.match(first.target, /^nav-(calendar|lodging-calendar)$/, topic.id);
+    assert.equal(first.target, "nav-calendar", topic.id);
     assert.equal(first.demoClick, true, topic.id);
     const section = CALENDAR_WALKTHROUGH.sections.find((entry) => entry.id === topic.sectionId);
     assert.deepEqual(textOf(topic.steps), textOf(CALENDAR_WALKTHROUGH.steps.slice(section.start, section.end + 1)), topic.id);
   }
 
   const lodging = CALENDAR_TOPICS.find((topic) => topic.sectionId === "lodging");
-  assert.equal(lodging.steps[0].target, "nav-lodging-calendar");
-  // On the Hosting page's lodging calendar, the Lodging Calendar isn't open yet.
+  // On the Hosting page's calendar, the Calendar isn't open yet.
   assert.equal(lodging.steps[0].done({ path: () => "/hosting", visible: () => true }), false);
-  assert.equal(lodging.steps[0].done({ path: () => "/lodging-calendar", visible: () => true }), true);
+  assert.equal(lodging.steps[0].done({ path: () => "/calendar", visible: () => true }), true);
 });
 
 test("opening a booking from the calendar only runs when the month has a group to open", () => {

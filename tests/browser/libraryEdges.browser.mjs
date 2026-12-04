@@ -35,17 +35,17 @@ async function nextUntil(page, id) {
 const cases = {
   async "Lodging topic: Back to a building already picked doesn't click it again, Restart starts over"(page) {
     await open(this, "/dashboard");
-    await start(page, "Use the Lodging Calendar");
+    await start(page, "Filter the Calendar by building");
     await nextUntil(page, "lodging.one-building");
     await page.locator(BACK).click();
     await waitReady(page, "lodging.pick-building");
     const title = await page.locator(target("lodging-agenda-title")).innerText();
-    if (/All Lodging|Unassigned/.test(title)) throw new Error(`Back undid the building choice: ${title}`);
+    if (/All groups|Unassigned/.test(title)) throw new Error(`Back undid the building choice: ${title}`);
 
     await page.locator(RESTART).click();
-    await page.waitForFunction(() => document.querySelector(".tg-dialog")?.dataset.tutorialStep === "lodging.open-lodging" || document.querySelector(".tg-dialog")?.dataset.tutorialStep === "lodging.buildings");
+    await page.waitForFunction(() => document.querySelector(".tg-dialog")?.dataset.tutorialStep === "lodging.open-calendar" || document.querySelector(".tg-dialog")?.dataset.tutorialStep === "lodging.buildings");
     await nextUntil(page, "lodging.buildings");
-    if (new URL(page.url()).pathname !== "/lodging-calendar") throw new Error(`restarted on ${page.url()}`);
+    if (new URL(page.url()).pathname !== "/calendar") throw new Error(`restarted on ${page.url()}`);
   },
 
   async "Calendar read topic: opens the booking from the agenda and comes back to the same month"(page) {

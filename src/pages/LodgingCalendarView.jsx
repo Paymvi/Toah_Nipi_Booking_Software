@@ -6,8 +6,15 @@ import {
   getBookingLodgingDisplayText,
 } from "../utils/lodgingUtils";
 import {
+  CALENDAR_EXCEPTION_TOGGLES,
+  RECORD_KIND,
   countsForLodgingOccupancy,
   getBookingDisplayState,
+  getCalendarVisibilityKey,
+  getConvertedInquiryIds,
+  getRecordKind,
+  isConvertedInquiry,
+  isVisibleOnCalendar,
 } from "../utils/bookingClassification";
 
 import BookingCalendar from "../components/BookingCalendar";
@@ -20,10 +27,43 @@ import { toDateKey, usePropertyToday } from "../utils/propertyToday";
 
 
 const calendarViewOptions = [
-  { value: "month", label: "Month" },
-  { value: "week", label: "Week" },
-  { value: "year", label: "Year" },
+  { value: "month", label: "Month", tutorialTarget: "calendar-view-month" },
+  { value: "week", label: "Week", tutorialTarget: "calendar-view-week" },
+  { value: "year", label: "Year", tutorialTarget: "calendar-view-year" },
 ];
+
+// Inquiries hold no building, so they are off by default like cancelled groups.
+const CALENDAR_SHOW_TOGGLES = [
+  { key: "inquiry", label: "Show inquiries" },
+  ...CALENDAR_EXCEPTION_TOGGLES,
+];
+
+const CALENDAR_EXCEPTION_STORAGE_KEY = "toahNipiCalendarShownExceptions";
+
+function readCalendarExceptionToggles() {
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(CALENDAR_EXCEPTION_STORAGE_KEY) || "{}"
+    );
+    return stored && typeof stored === "object" ? stored : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCalendarExceptionToggles(value) {
+  try {
+    localStorage.setItem(
+      CALENDAR_EXCEPTION_STORAGE_KEY,
+      JSON.stringify(value)
+    );
+  } catch {
+    // Storage unavailable (private window); the toggle still works for now.
+  }
+}
+
+const isInquiryRecord = (booking) =>
+  getRecordKind(booking) === RECORD_KIND.INQUIRY;
 
 const yearDisplayViewOptions = [
   { value: "heatmap", label: "Heatmap" },
@@ -163,8 +203,9 @@ function getAssignedBuildingIds(booking) {
 function bookingMatchesBuilding(booking, buildingId) {
   const assignedBuildingIds = getAssignedBuildingIds(booking);
 
+  // This is the only calendar, so "All groups" includes groups with no building yet.
   if (buildingId === "all") {
-    return assignedBuildingIds.length > 0;
+    return true;
   }
 
   if (buildingId === "unassigned") {
@@ -177,7 +218,7 @@ function bookingMatchesBuilding(booking, buildingId) {
 
 function getBuildingLabel(buildingId) {
   if (buildingId === "all") {
-    return "All Lodging";
+    return "All groups";
   }
 
   if (buildingId === "unassigned") {
@@ -213,7 +254,7 @@ function getBookingBuildingSummary(booking) {
 
 export default function LodgingCalendarView({
   hiddenOccupancy = [],
-  eyebrow = "Housing & Lodging",
+  eyebrow = "Rentals & Events",
   calendarCells,
   datedInquiries,
   selectedMonthInquiries,
@@ -254,14 +295,63 @@ export default function LodgingCalendarView({
     );
   const propertyToday = usePropertyToday();
 
-  const safeDatedInquiries = useMemo(
-    () => (datedInquiries || []).filter(countsForLodgingOccupancy),
+  /*
+    Calendar rule (Q-005): bookings and waitlisted groups always show,
+    archived visits never do. Inquiries and cancelled groups have toggles,
+    remembered per browser. An inquiry that became a booking shows once.
+  */
+  const [shownExceptions, setShownExceptions] = useState(
+    readCalendarExceptionToggles
+  );
+
+  const convertedInquiryIds = useMemo(
+    () => getConvertedInquiryIds(datedInquiries || []),
     [datedInquiries]
   );
-  const safeSelectedMonthInquiries = useMemo(
-    () => (selectedMonthInquiries || []).filter(countsForLodgingOccupancy),
-    [selectedMonthInquiries]
+
+  const hasInquiries = useMemo(
+    () => (datedInquiries || []).some(isInquiryRecord),
+    [datedInquiries]
   );
+
+  const safeDatedInquiries = useMemo(
+    () =>
+      (datedInquiries || []).filter(
+        (booking) =>
+          !isConvertedInquiry(booking, convertedInquiryIds) &&
+          isVisibleOnCalendar(booking, shownExceptions) &&
+          (!isInquiryRecord(booking) || Boolean(shownExceptions.inquiry))
+      ),
+    [datedInquiries, convertedInquiryIds, shownExceptions]
+  );
+  const safeSelectedMonthInquiries = useMemo(() => {
+    const shownIds = new Set(safeDatedInquiries.map((booking) => booking.id));
+    return (selectedMonthInquiries || []).filter((booking) =>
+      shownIds.has(booking.id)
+    );
+  }, [selectedMonthInquiries, safeDatedInquiries]);
+
+  const showToggleCounts = CALENDAR_SHOW_TOGGLES.reduce(
+    (counts, toggle) => ({
+      ...counts,
+      [toggle.key]: (selectedMonthInquiries || []).filter(
+        (booking) =>
+          !isConvertedInquiry(booking, convertedInquiryIds) &&
+          (toggle.key === "inquiry"
+            ? isInquiryRecord(booking) && getCalendarVisibilityKey(booking) === ""
+            : getCalendarVisibilityKey(booking) === toggle.key)
+      ).length,
+    }),
+    {}
+  );
+
+  const toggleShown = (key) => {
+    setShownExceptions((current) => {
+      const next = { ...current, [key]: !current[key] };
+      writeCalendarExceptionToggles(next);
+      return next;
+    });
+  };
 
 
   const yearOptions = useMemo(() => {
@@ -491,7 +581,7 @@ export default function LodgingCalendarView({
     const options = [
       {
         id: "all",
-        label: "All Lodging",
+        label: "All groups",
         colorClass: "lodging-all",
       },
 
@@ -569,7 +659,7 @@ export default function LodgingCalendarView({
     }
 
     /*
-      In All Lodging mode, use the first assigned building
+      In All groups mode, use the first assigned building
       as the booking's primary display color.
 
       The event text still lists all assigned buildings.
@@ -622,10 +712,11 @@ export default function LodgingCalendarView({
 
     /*
       Hosting is not drawn on this calendar, but rooms it holds are not
-      free: the availability check counts it (hiddenOccupancy).
+      free: the availability check counts it (hiddenOccupancy). The show
+      toggles change only what is drawn, never what holds a room.
     */
     const buildings = describeLodgingAvailability(
-      [...safeDatedInquiries, ...hiddenOccupancy.filter(countsForLodgingOccupancy)],
+      [...(datedInquiries || []), ...hiddenOccupancy].filter(countsForLodgingOccupancy),
       availabilityStartDate,
       availabilityEndDate
     ).map((building) => ({
@@ -689,7 +780,7 @@ export default function LodgingCalendarView({
 
 
   return (
-    <section className="calendar-view-page lodging-calendar-page" data-tutorial-target="lodging-page">
+    <section className="calendar-view-page lodging-calendar-page" data-tutorial-target="calendar-view">
       <article className="dashboard-card calendar-view-card lodging-calendar-card">
 
         <div className="calendar-view-header">
@@ -698,15 +789,14 @@ export default function LodgingCalendarView({
               {eyebrow}
             </p>
 
-            <h2>
+            <h2 data-tutorial-target="calendar-title">
               {monthNames[selectedMonth]}{" "}
               {selectedYear}
             </h2>
 
             <p>
-              See when each lodging building is
-              being used and which groups are
-              assigned there.
+              See when each group is here and
+              which buildings they use.
             </p>
           </div>
 
@@ -714,15 +804,36 @@ export default function LodgingCalendarView({
             className="secondary-dashboard-button"
             type="button"
             onClick={goToCurrentMonth}
+            data-tutorial-target="calendar-today"
           >
             This Month
           </button>
         </div>
 
+        <fieldset className="calendar-exception-toggles" data-tutorial-target="calendar-exceptions">
+          {CALENDAR_SHOW_TOGGLES.filter(
+            (toggle) => toggle.key !== "inquiry" || hasInquiries
+          ).map((toggle) => (
+            <label key={toggle.key}>
+              <input
+                type="checkbox"
+                checked={Boolean(shownExceptions[toggle.key])}
+                onChange={() => toggleShown(toggle.key)}
+              />
+              {toggle.label}
+              {showToggleCounts[toggle.key] > 0 && (
+                <span className="calendar-exception-count">
+                  {showToggleCounts[toggle.key]} this month
+                </span>
+              )}
+            </label>
+          ))}
+        </fieldset>
+
         <div
           className="calendar-view-switcher"
           aria-label="Calendar views"
-          data-tutorial-target="lodging-views"
+          data-tutorial-target="calendar-views"
         >
           {calendarViewOptions.map((option) => (
             <button
@@ -733,7 +844,7 @@ export default function LodgingCalendarView({
               }
               type="button"
               key={option.value}
-              data-tutorial-target={option.value === "month" ? "lodging-view-month" : undefined}
+              data-tutorial-target={option.tutorialTarget}
               onClick={() =>
                 setCalendarView(option.value)
               }
@@ -1131,6 +1242,7 @@ export default function LodgingCalendarView({
             type="button"
             onClick={goToNextMonth}
             aria-label="Next month"
+            data-tutorial-target="calendar-next"
           >
             »
           </button>
@@ -1139,7 +1251,7 @@ export default function LodgingCalendarView({
 
         {calendarView === "month" && (
           <BookingCalendar
-            tutorialTarget="lodging-grid"
+            tutorialTarget="calendar-grid"
             calendarCells={calendarCells}
             datedInquiries={filteredDatedInquiries}
             selectedYear={selectedYear}
@@ -1155,7 +1267,7 @@ export default function LodgingCalendarView({
 
         {calendarView === "week" && (
           <div className="calendar-week-view">
-            <div className="calendar-week-controls">
+            <div className="calendar-week-controls" data-tutorial-target="calendar-week-controls">
               <button type="button" onClick={goToPreviousWeek}>
                 ‹ Previous Week
               </button>
@@ -1213,7 +1325,7 @@ export default function LodgingCalendarView({
 
 
         {calendarView === "year" && (
-          <div className="calendar-year-view">
+          <div className="calendar-year-view" data-tutorial-target="calendar-year-view">
             <div className="calendar-year-toolbar">
               <div className="calendar-controls calendar-controls-large calendar-year-controls">
                 <button
@@ -1404,7 +1516,7 @@ export default function LodgingCalendarView({
       </article>
 
 
-      <aside className="dashboard-card calendar-view-agenda lodging-calendar-agenda" data-tutorial-target="lodging-agenda">
+      <aside className="dashboard-card calendar-view-agenda lodging-calendar-agenda" data-tutorial-target="calendar-agenda">
         <div className="dashboard-card-header">
           <div>
             <h2 data-tutorial-target="lodging-agenda-title">
@@ -1429,8 +1541,11 @@ export default function LodgingCalendarView({
             {visibleMonthBookings.map(
               (booking) => (
                 <div
-                  className="calendar-agenda-card lodging-calendar-agenda-card"
+                  className={`calendar-agenda-card lodging-calendar-agenda-card ${
+                    getCalendarVisibilityKey(booking) === "cancelled" ? "is-cancelled-event" : ""
+                  }`}
                   key={booking.id}
+                  data-tutorial-target="calendar-agenda-booking"
                   {...getBookingOpenProps(booking, onOpenBooking)}
                 >
                   <div>
@@ -1438,8 +1553,12 @@ export default function LodgingCalendarView({
                       {booking.organizationName}
                     </strong>
 
-                    <span className="calendar-agenda-status lodging-calendar-status">
-                      {booking.status}
+                    <span
+                      className={`calendar-agenda-status lodging-calendar-status calendar-display-state is-${
+                        getBookingDisplayState(booking).key
+                      }`}
+                    >
+                      {getBookingDisplayState(booking).label}
                     </span>
 
                   </div>
@@ -1463,13 +1582,13 @@ export default function LodgingCalendarView({
         ) : (
           <div className="empty-state">
             <strong>
-              No lodging bookings shown
+              No groups shown
             </strong>
 
             <p>
-              There are no bookings using{" "}
-              {selectedBuildingLabel.toLowerCase()}{" "}
-              during this month.
+              {selectedBuilding === "all"
+                ? "There are no groups shown this month."
+                : `There are no groups using ${selectedBuildingLabel} this month.`}
             </p>
           </div>
         )}

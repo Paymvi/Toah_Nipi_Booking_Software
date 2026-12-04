@@ -122,7 +122,6 @@ import DashboardTopbar from "../components/DashboardTopbar";
 import StaffSignOutButton from "../components/StaffSignOutButton";
 import ThemeToggle from "../components/ThemeToggle";
 
-import CalendarView from "./CalendarView";
 import ContactsView from "./ContactsView";
 import CreateBooking from "./CreateBooking";
 import GuestInquiriesView from "./GuestInquiriesView";
@@ -147,7 +146,6 @@ const ROUTES = {
   "Portal View": "/portal-admin",
 
   "Calendar View": "/calendar",
-  "Lodging Calendar": "/lodging-calendar",
   "Inquiry Pipeline": "/inquiry-pipeline",
   [SPREADSHEET_VIEW_NAME]: "/master-spreadsheet",
   [INQUIRY_SPREADSHEET_VIEW_NAME]: "/inquiry-spreadsheet",
@@ -1907,18 +1905,11 @@ export default function Dashboard() {
       view: "Form",
     },
     {
-      label: "Main Calendar",
+      label: "Calendar",
       description:
-        "See all scheduled groups",
+        "See groups and free buildings",
       icon: FaCalendarAlt,
       view: "Calendar View",
-    },
-    {
-      label: "Lodging Calendar",
-      description:
-        "Check building availability",
-      icon: FaBed,
-      view: "Lodging Calendar",
     },
     {
       label: "Guest Inquiries",
@@ -2411,7 +2402,6 @@ export default function Dashboard() {
   // Tutorial gnome anchors (src/tutorial/tutorials.js); add views as tutorials need them.
   const sidebarTutorialTargets = {
     "Calendar View": "nav-calendar",
-    "Lodging Calendar": "nav-lodging-calendar",
     [SPREADSHEET_VIEW_NAME]: "nav-master-spreadsheet",
     [INQUIRY_SPREADSHEET_VIEW_NAME]: "nav-inquiry-spreadsheet",
     "Contacts View": "nav-contacts",
@@ -2433,19 +2423,11 @@ export default function Dashboard() {
       items: [
         {
           ...sidebarItemLookup["Calendar"],
-          label: "Main Calendar",
+          label: "Calendar",
           view: "Calendar View",
           icon:
             sidebarItemLookup["Calendar"]?.icon ||
             FaCalendarAlt,
-        },
-        {
-          ...sidebarItemLookup["Lodging Calendar"],
-          label: "Lodging Calendar",
-          view: "Lodging Calendar",
-          icon:
-            sidebarItemLookup["Lodging Calendar"]?.icon ||
-            FaBed,
         },
       ],
     },
@@ -2851,33 +2833,6 @@ export default function Dashboard() {
             }`}
             aria-hidden={activeView !== "Calendar View"}
           >
-            <CalendarView
-              calendarCells={calendarCells}
-              datedInquiries={datedInquiries}
-              selectedMonthInquiries={selectedMonthInquiries}
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-              setSelectedMonth={setSelectedMonth}
-              setSelectedYear={setSelectedYear}
-              goToCurrentMonth={goToCurrentMonth}
-              goToPreviousMonth={goToPreviousMonth}
-              goToNextMonth={goToNextMonth}
-              getCalendarEventColor={getCalendarEventColor}
-              onOpenBooking={openCalendarBooking}
-            />
-          </section>
-        )}
-
-
-        {keptCalendarView === "Lodging Calendar" && (
-          <section
-            className={`dashboard-keepalive-view ${
-              activeView === "Lodging Calendar"
-                ? "dashboard-keepalive-view-active"
-                : ""
-            }`}
-            aria-hidden={activeView !== "Lodging Calendar"}
-          >
             <LodgingCalendarView
               hiddenOccupancy={datedHostingRecords}
               calendarCells={calendarCells}
@@ -3016,7 +2971,6 @@ export default function Dashboard() {
             onBack={closeBookingDetail}
           />
         ) : activeView === "Calendar View" ||
-          activeView === "Lodging Calendar" ||
           activeView === "Reports" ||
           activeView === SPREADSHEET_VIEW_NAME ? null : activeView === INQUIRY_SPREADSHEET_VIEW_NAME ? (
                 <InquirySpreadsheetView
@@ -3325,19 +3279,6 @@ export default function Dashboard() {
                         }
                       >
                         View calendar
-                        <FaChevronRight />
-                      </button>
-
-                      <button
-                        className="home-dashboard-text-action"
-                        type="button"
-                        onClick={() =>
-                          handleActiveViewChange(
-                            "Lodging Calendar"
-                          )
-                        }
-                      >
-                        Check lodging
                         <FaChevronRight />
                       </button>
                     </div>

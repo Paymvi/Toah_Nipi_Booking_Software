@@ -128,7 +128,7 @@ const SECTIONS = [
     id: "housing",
     topicId: "booking-housing",
     title: "Assign housing (Housing tab)",
-    description: "Read where a group sleeps, how rooms are assigned and checked for clashes, and how it reaches the Lodging Calendar.",
+    description: "Read where a group sleeps, how rooms are assigned and checked for clashes, and how it reaches the Calendar.",
     keywords: ["housing", "lodging", "rooms", "beds", "buildings", "bethel", "hebron", "dothan", "linens", "clash", "conflict", "assign"],
     steps: [
       { ...openSpreadsheetOrBooking, prep: true },
@@ -190,7 +190,7 @@ const SECTIONS = [
       {
         id: "lodging-calendar",
         target: "housing-table",
-        show: "Once saved, this tab is the booking's lodging record. The Lodging Calendar, its availability check and the clash checks all read it.",
+        show: "Once saved, this tab is the booking's lodging record. The Calendar, its availability check and the clash checks all read it.",
         learnMore:
           "Imported bookings also show their original spreadsheet lodging text below, for reference. Hosting entries have the same Housing section on their own page.",
         missing: HOUSING_MISSING,

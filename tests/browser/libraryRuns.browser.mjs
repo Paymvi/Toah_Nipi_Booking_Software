@@ -17,7 +17,7 @@ const sizes = (arg("sizes") || "1440x900,390x800").split(",").map((size) => size
 const only = arg("only");
 
 // Topics also started from a screen that isn't theirs, including pages that reuse the same components.
-const ELSEWHERE = { "calendar/lodging": "/hosting", "calendar/availability": "/calendar", "calendar/read": "/lodging-calendar", "booking-housing": "/calendar" };
+const ELSEWHERE = { "calendar/lodging": "/hosting", "calendar/availability": "/calendar", "calendar/read": "/hosting", "booking-housing": "/calendar" };
 
 // Mini tutorial steps whose target the mock's data can't show; Skip is the expected way past them.
 const MAY_BE_MISSING = new Set(["inquiry-sheet-actions"]);

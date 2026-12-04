@@ -189,7 +189,7 @@ export const MINI_TUTORIALS = [
       {
         id: "modes",
         target: "hosting-modes",
-        show: "Calendar and Lodging calendar work like the main ones, but show hosting only. The availability check here still counts guest bookings, so a room a group holds never looks free.",
+        show: "Calendar works like the main one, but shows hosting only. The availability check here still counts guest bookings, so a room a group holds never looks free.",
       },
       {
         id: "sheet",

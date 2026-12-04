@@ -180,7 +180,7 @@ function SeasonMap({ stays, year, today, retreatType, weekends, groupSize, onGro
         <div className="season-panel-head">
           <div>
             <h3>Building use, {shownYear}</h3>
-            <span className="season-muted">Nights held, by the Lodging Calendar's rule. Cancelled stays and inquiries hold no building.</span>
+            <span className="season-muted">Nights held, by the Calendar's availability rule. Cancelled stays and inquiries hold no building.</span>
           </div>
           <div className="season-segment" role="group" aria-label="Zoom">
             <button type="button" aria-pressed={zoom === "year"} onClick={() => setZoom("year")}>Year</button>
@@ -258,7 +258,7 @@ function SeasonMap({ stays, year, today, retreatType, weekends, groupSize, onGro
           {weekends.length > 12 && <p className="season-muted">{weekends.length - 12} more in the CSV</p>}
         </div>
         <p className="season-muted">
-          Upper recorded capacities added across empty buildings. Check the Lodging Calendar before offering dates. Closed dates are not recorded yet.
+          Upper recorded capacities added across empty buildings. Check the Calendar before offering dates. Closed dates are not recorded yet.
         </p>
       </section>
     </div>

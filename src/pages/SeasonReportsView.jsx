@@ -234,7 +234,7 @@ function SeasonReportsView({ inquiryBookings, isLoading, loadError, loadedAt, on
 
   const countingNote =
     settings.tab === "map"
-      ? "Season Map always follows the Lodging Calendar rule, so Counting does not change it."
+      ? "Season Map always follows the Calendar's availability rule, so Counting does not change it."
       : settings.tab === "check"
         ? "Data Check looks at booked stays in this period and at undated inquiries."
         : settings.counting === "stays"

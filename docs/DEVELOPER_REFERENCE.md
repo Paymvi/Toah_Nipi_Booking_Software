@@ -64,8 +64,7 @@ Key points:
 | `/form` | Form | Create or edit a booking: group, contacts, dates, guest counts, lodging, linens, meals, activities, facilities, rates, payments and documents. |
 | `/portal-admin` | Portals | Group leader portal tasks, documents, guest uploads, portal links and guest emails. |
 | `/guest-inquiries` | Guest Inquiries | Public website inquiries. Staff convert one into a booking or decline it with a reason. |
-| `/calendar` | Main Calendar | Month, week and year views of dated bookings. Clicking a booking opens it. |
-| `/lodging-calendar` | Lodging Calendar | Which buildings are in use on which dates. |
+| `/calendar` | Calendar | Month, week and year views of dated bookings, filtered by building, with the availability lookup. Clicking a booking opens it. `/lodging-calendar` redirects here. |
 | `/master-spreadsheet` | Master Spreadsheet | Spreadsheet-style grid of all booking records with year tabs, filters, search and sorting. |
 | `/inquiry-spreadsheet` | Inquiry Spreadsheet | Spreadsheet-style view of inquiry records ("Guest Group Inquiries & No's"). |
 | `/contacts` | Contacts | Contact directory built from booking records. |
@@ -83,7 +82,7 @@ Opening a booking shows the **Booking Overview** with tabs for Overview, Edit, H
 
 [src/components/BookingHousingTab.jsx](../src/components/BookingHousingTab.jsx) manages building and room-level guest counts and linens. It does not assign named guests to rooms. The readable lodging summary is saved to `buildingsRooms`.
 
-Buildings come from `LODGING_BUILDINGS` in [src/constants/lodgingConstants.js](../src/constants/lodgingConstants.js): Bethel, Hebron 3rd Floor, Hebron Bunks, Dothan, Ajalon, Capernaum, Guest House and Camping. The Lodging Calendar uses `LODGING_CALENDAR_GROUPS` from the same file, which combines Hebron into one row. Lodge photos are served from [public/lodges/](../public/lodges/).
+Buildings come from `LODGING_BUILDINGS` in [src/constants/lodgingConstants.js](../src/constants/lodgingConstants.js): Bethel, Hebron 3rd Floor, Hebron Bunks, Dothan, Ajalon, Capernaum, Guest House and Camping. The Calendar uses `LODGING_CALENDAR_GROUPS` from the same file, which combines Hebron into one row. Lodge photos are served from [public/lodges/](../public/lodges/).
 
 ### Checklists and staff tasks
 
@@ -218,7 +217,7 @@ This matters because `dbRowToBooking` restores only `rentalFormDetails`, `rawSpr
 
 ### Add or change a lodge or room
 
-Edit [src/constants/lodgingConstants.js](../src/constants/lodgingConstants.js) (`LODGING_BUILDINGS` and, for the Lodging Calendar, `LODGING_CALENDAR_GROUPS`), then check [src/utils/lodgingUtils.js](../src/utils/lodgingUtils.js). Verify that the input exists, the value saves and reloads, the housing summary includes it, the calendar recognises it, and reports and exports behave. Run `npm test` (see `tests/lodging.test.js`).
+Edit [src/constants/lodgingConstants.js](../src/constants/lodgingConstants.js) (`LODGING_BUILDINGS` and, for the Calendar, `LODGING_CALENDAR_GROUPS`), then check [src/utils/lodgingUtils.js](../src/utils/lodgingUtils.js). Verify that the input exists, the value saves and reloads, the housing summary includes it, the calendar recognises it, and reports and exports behave. Run `npm test` (see `tests/lodging.test.js`).
 
 ### Add a portal task or standard document
 

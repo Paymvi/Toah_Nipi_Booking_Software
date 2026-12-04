@@ -1619,7 +1619,7 @@
   align-items: center;
   gap: 0.5rem 1rem;
   margin: 0 0 0.75rem;
-  padding: 0;
+  padding: 0.75rem 1.25rem 0;
   border: 0;
   font-size: 0.9rem;
   color: var(--n-text-2, #4b5262);
@@ -1780,7 +1780,7 @@
 @media (max-width: 900px) {
   /* Calendar "Also show" filters: same side gutter as the Month/Week/Year switcher below. */
   .calendar-exception-toggles {
-    padding: 0 1rem;
+    padding: 0.75rem 1rem 0;
   }
 }
 
