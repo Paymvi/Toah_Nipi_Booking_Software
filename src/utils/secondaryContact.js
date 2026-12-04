@@ -1,4 +1,4 @@
-import { readSpreadsheetCell } from "./spreadsheetUtils";
+import { readSpreadsheetCell } from "./spreadsheetUtils.js";
 
 export function getSecondaryContact(booking) {
   const details = booking?.rentalFormDetails || {};

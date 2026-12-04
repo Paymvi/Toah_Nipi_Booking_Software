@@ -156,7 +156,7 @@ test("demonstrations never click a save button", () => {
 
 test("demo examples follow one fictional booking and use values the screens accept", () => {
   const example = (tutorialId, stepId) => findStep(tutorialId, stepId).example;
-  const formSource = readFileSync("src/pages/CreateBooking.jsx", "utf8");
+  const formSource = readFileSync("src/constants/bookingFormOptions.js", "utf8");
   const retreatOptions = formSource.match(/const retreatTypes = \[([\s\S]*?)\];/)[1];
 
   const [groupName, contact, retreatType] = example("create-booking", "details").split(" · ");

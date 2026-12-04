@@ -496,3 +496,27 @@ export function buildLinenSummary(linenOption, linenSets, linenPieces) {
   if (String(linenPieces || "").trim()) parts.push(`${linenPieces} piece(s)`);
   return parts.length ? `${linenOption} - ${parts.join(", ")}` : linenOption || "";
 }
+
+/*
+  Building counts typed on a booking form: the lodging summary, and the
+  Housing tab's used/unused marks kept in step when the record has them.
+*/
+export function getLodgingSaveValues(formData, existingBooking) {
+  const existingDetails = existingBooking?.rentalFormDetails || {};
+  const existingUsage =
+    existingDetails.housingUsage && typeof existingDetails.housingUsage === "object"
+      ? existingDetails.housingUsage
+      : null;
+  const usage = { ...(existingUsage || {}) };
+
+  LODGING_BUILDINGS.forEach(({ field: name }) => {
+    if (String(formData[name] || "") !== String(existingDetails[name] || "")) {
+      usage[name] = Number(formData[name]) > 0;
+    }
+  });
+
+  return {
+    summary: buildLodgingSummary({ ...existingDetails, ...formData }, usage),
+    housingUsage: existingUsage ? usage : null,
+  };
+}

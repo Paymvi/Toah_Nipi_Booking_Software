@@ -21,14 +21,13 @@ import {
   BOOKING_CLASSIFICATION_OPTIONS,
   getBookingClassificationValue,
 } from "../utils/bookingClassification";
-import { LODGING_BUILDINGS } from "../constants/lodgingConstants";
 import {
   getLodgingSaveWarnings,
   buildLinenSummary,
-  buildLodgingSummary as buildSharedLodgingSummary,
+  getLodgingSaveValues,
 } from "../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../utils/masterImportMerge";
-import { formatMealTime, normalizeServiceTime } from "../utils/mealPlan";
+import { normalizeServiceTime } from "../utils/mealPlan";
 
 import {
   parseDesiredDateRange,
@@ -58,274 +57,32 @@ import {
    OPTIONS
 ========================================================= */
 
-const retreatTypes = [
-  "Church",
-  "Church - Men",
-  "Church - Women",
-  "Church - Youth",
-  "Church - Children",
-  "Christian Organization",
-  "Ministry",
-  "Personal Retreat",
-  "Personal Retreat - Family",
-  "Personal Retreat - Women",
-  "Personal Retreat - Men",
-  "High School Students",
-  "College Students",
-  "Elementary Students",
-  "InterVarsity Staff",
-  "InterVarsity College Students",
-  "InterVarsity Graduate Students",
-  "InterVarsity Alumni",
-  "Family Reunion",
-  "Local Organization",
-  "Family Camp",
-  "Other",
-];
 
-const ethnicBreakdownOptions = [
-  {
-    value: "",
-    label: "Select an option",
-    description: "",
-  },
-  {
-    value: "White",
-    label: "White",
-    description:
-      "Including European, North African, and Middle Eastern origins",
-  },
-  {
-    value: "Black or African American",
-    label: "Black or African American",
-    description:
-      "Origins in Black racial groups of Africa",
-  },
-  {
-    value: "American Indian or Alaska Native",
-    label: "American Indian or Alaska Native",
-    description:
-      "Origins in Indigenous peoples of the Americas",
-  },
-  {
-    value: "Asian",
-    label: "Asian",
-    description:
-      "Origins in East, Southeast Asia, or the Indian subcontinent",
-  },
-  {
-    value: "Native Hawaiian or Other Pacific Islander",
-    label: "Native Hawaiian or Other Pacific Islander",
-    description:
-      "Origins in the original peoples of Hawaii, Guam, Samoa, or other Pacific Islands",
-  },
-];
 
 import { MEAL_TYPES } from "../constants/mealConstants";
-
-const activityOptions = [
-  "Hebron: Dining Hall",
-  "Hebron: Climbing Wall",
-  "Hebron: OverFlow",
-  "Hebron: Meeting Space",
-
-  "Bethel: Meeting Space",
-
-  "Field: Front of Hebron",
-  "Field: Back of Hebron",
-
-  "Fire pit",
-  "Swimming",
-  "Boating",
-  "Volleyball Court",
-  "Basketball Court",
-
-  "Other",
-];
+import {
+  breakfastTimeOptions,
+  dinnerTimeOptions,
+  buildAllergiesSummary,
+  retreatTypes,
+  ethnicBreakdownOptions,
+  formatTimeOptionLabel,
+  lunchTimeOptions,
+  paymentMethods,
+} from "../constants/bookingFormOptions";
+import TimeField from "../components/TimeField";
+import MealScheduleGrid from "../components/MealScheduleGrid";
+import AllergyListField from "../components/AllergyListField";
+import ActivityListField from "../components/ActivityListField";
+import FacilityListField from "../components/FacilityListField";
+import LodgingLinensFields from "../components/LodgingLinensFields";
 
 
-const allergyOptionGroups = [
-  {
-    label: "Common Food Allergies",
-    options: [
-      "Peanut allergy",
-      "Tree nut allergy",
-      "Milk / dairy allergy",
-      "Egg allergy",
-      "Wheat allergy",
-      "Soy allergy",
-      "Fish allergy",
-      "Shellfish allergy",
-      "Sesame allergy",
-      "Corn allergy",
-      "Coconut allergy",
-      "Strawberry allergy",
-    ],
-  },
-  {
-    label: "Nut Allergies",
-    options: [
-      "Almond allergy",
-      "Cashew allergy",
-      "Walnut allergy",
-      "Pecan allergy",
-      "Pistachio allergy",
-      "Hazelnut allergy",
-    ],
-  },
-  {
-    label: "Seafood Allergies",
-    options: [
-      "Shrimp allergy",
-      "Crab allergy",
-      "Lobster allergy",
-      "Clam allergy",
-      "Oyster allergy",
-      "Scallop allergy",
-    ],
-  },
-  {
-    label: "Dietary Restrictions / Intolerances",
-    options: [
-      "Gluten free",
-      "Celiac / strict gluten free",
-      "Dairy free",
-      "Lactose intolerant",
-      "Egg free",
-      "Soy free",
-      "Nut free",
-      "Low sodium",
-    ],
-  },
-  {
-    label: "Diet Preferences / Religious Restrictions",
-    options: [
-      "Vegetarian",
-      "Vegan",
-      "Pescatarian",
-      "No pork",
-      "Halal",
-      "Kosher",
-    ],
-  },
-  {
-    label: "Other",
-    options: [
-      "Other food allergy",
-      "Other dietary restriction",
-    ],
-  },
-];
 
 
-function formatTimeOptionLabel(value) {
-  const match =
-    String(value || "").match(
-      /^(\d{1,2}):(\d{2})$/
-    );
 
-  if (!match) {
-    return String(value || "");
-  }
-
-  const hour24 =
-    Number(match[1]);
-
-  const minute =
-    match[2];
-
-  const period =
-    hour24 >= 12 ? "PM" : "AM";
-
-  const hour12 =
-    hour24 % 12 || 12;
-
-  return `${hour12}:${minute} ${period}`;
-}
-
-
-function buildTimeOptions(
-  startHour,
-  startMinute,
-  endHour,
-  endMinute
-) {
-  const options = [];
-
-  let currentMinutes =
-    startHour * 60 + startMinute;
-
-  const endMinutes =
-    endHour * 60 + endMinute;
-
-  while (currentMinutes <= endMinutes) {
-    const hour24 =
-      Math.floor(currentMinutes / 60);
-
-    const minute =
-      currentMinutes % 60;
-
-    const value =
-      `${String(hour24).padStart(2, "0")}:${String(
-        minute
-      ).padStart(2, "0")}`;
-
-    options.push({
-      value,
-      label: formatTimeOptionLabel(value),
-    });
-
-    currentMinutes += 15;
-  }
-
-  return options;
-}
-
-
-const breakfastTimeOptions =
-  buildTimeOptions(
-    6,
-    0,
-    9,
-    30
-  );
-
-const lunchTimeOptions =
-  buildTimeOptions(
-    11,
-    30,
-    13,
-    30
-  );
-
-const dinnerTimeOptions =
-  buildTimeOptions(
-    17,
-    0,
-    19,
-    0
-  );
-
-
-const paymentMethods = [
-  "",
-  "Check",
-  "Credit Card",
-  "Debit Card",
-  "ACH",
-  "Ramp",
-  "Cash",
-  "Stripe",
-  "Other",
-];
 
 // One building list for every screen (src/constants/lodgingConstants.js).
-const lodgingFields = LODGING_BUILDINGS.map((building) => ({
-  name: building.field,
-  label: building.label,
-  capacity: building.capacity,
-  image: building.image,
-}));
 
 
 
@@ -625,25 +382,6 @@ function getNumberOfNightsBetweenDates(
   minutes blank and the browser blocked saving), so this accepts 3pm,
   3:30 pm or 15:00, stores HH:MM, and shows 3:00 PM.
 */
-function TimeField({ value, onChange, ...rest }) {
-  const [draft, setDraft] = useState(null);
-  const shown = draft ?? (normalizeServiceTime(value) ? formatMealTime(value) : value || "");
-
-  return (
-    <input
-      {...rest}
-      type="text"
-      placeholder="e.g. 3pm"
-      value={shown}
-      onChange={(event) => {
-        const typed = event.target.value;
-        setDraft(typed);
-        onChange(normalizeServiceTime(typed) || typed.trim());
-      }}
-      onBlur={() => setDraft(null)}
-    />
-  );
-}
 
 function validateRequiredBookingFields(formData) {
   const errors = [];
@@ -1738,66 +1476,7 @@ function getGuestTotal(
   detail the Housing tab recorded (AUDIT-005). A building whose total was
   changed here stops claiming "used" from an earlier Housing save.
 */
-function getLodgingSaveValues(formData, existingBooking) {
-  const existingDetails = existingBooking?.rentalFormDetails || {};
-  const existingUsage =
-    existingDetails.housingUsage && typeof existingDetails.housingUsage === "object"
-      ? existingDetails.housingUsage
-      : null;
-  const usage = { ...(existingUsage || {}) };
 
-  lodgingFields.forEach(({ name }) => {
-    if (String(formData[name] || "") !== String(existingDetails[name] || "")) {
-      usage[name] = Number(formData[name]) > 0;
-    }
-  });
-
-  return {
-    summary: buildSharedLodgingSummary({ ...existingDetails, ...formData }, usage),
-    housingUsage: existingUsage ? usage : null,
-  };
-}
-
-function buildAllergiesSummary(formData) {
-  const allergyEntries = (
-    formData.allergies || []
-  )
-    .map((allergy) => {
-      const name = String(
-        allergy.name || ""
-      ).trim();
-
-      const count = String(
-        allergy.count || ""
-      ).trim();
-
-      if (!name) {
-        return "";
-      }
-
-      if (count) {
-        return `${count} - ${name}`;
-      }
-
-      return name;
-    })
-    .filter(Boolean);
-
-
-  const additionalNotes = String(
-    formData.allergyNotes || ""
-  ).trim();
-
-
-  if (additionalNotes) {
-    allergyEntries.push(
-      `Additional notes: ${additionalNotes}`
-    );
-  }
-
-
-  return allergyEntries.join("; ");
-}
 
 
 function buildMealsSummary(formData) {
@@ -1879,16 +1558,6 @@ function buildScheduleSummary(formData) {
 }
 
 
-// Active staff, plus a name already saved on the row so it is never lost.
-function getFacilityStaffOptions(staffUsers, currentValue) {
-  const names = staffUsers
-    .filter((user) => user.active !== false)
-    .map((user) => String(user.name || "").trim())
-    .filter(Boolean);
-  const current = String(currentValue || "").trim();
-
-  return [...new Set(current ? [...names, current] : names)];
-}
 
 
 /* =========================================================
@@ -1954,12 +1623,6 @@ export default function CreateBooking({
   const [validationErrors, setValidationErrors] =
     useState([]);
 
-  const stayDates =
-    getStayDates(
-      formData.startDate,
-      formData.endDate
-    );
-
   const mealTotals =
     getMealTotals(formData);
 
@@ -2009,197 +1672,7 @@ export default function CreateBooking({
   };
 
 
-  const handleAllergyChange = (
-    index,
-    field,
-    value
-  ) => {
-    setFormData((current) => {
-      const updatedAllergies = [
-        ...current.allergies,
-      ];
 
-      updatedAllergies[index] = {
-        ...updatedAllergies[index],
-        [field]: value,
-      };
-
-      return {
-        ...current,
-        allergies: updatedAllergies,
-      };
-    });
-  };
-
-
-  const handleAddAllergy = () => {
-    setFormData((current) => ({
-      ...current,
-
-      allergies: [
-        ...current.allergies,
-        {
-          name: "",
-          count: "",
-        },
-      ],
-    }));
-  };
-
-
-  const handleRemoveAllergy = (index) => {
-    setFormData((current) => {
-      const updatedAllergies =
-        current.allergies.filter(
-          (_, allergyIndex) =>
-            allergyIndex !== index
-        );
-
-      return {
-        ...current,
-
-        allergies:
-          updatedAllergies.length > 0
-            ? updatedAllergies
-            : [
-                {
-                  name: "",
-                  count: "",
-                },
-              ],
-      };
-    });
-  };
-
-  const handleActivityChange = (
-    index,
-    field,
-    value
-  ) => {
-    setFormData((current) => {
-      const updatedActivities = [
-        ...current.activities,
-      ];
-
-      updatedActivities[index] = {
-        ...updatedActivities[index],
-        [field]: value,
-      };
-
-      return {
-        ...current,
-        activities: updatedActivities,
-      };
-    });
-  };
-
-
-  const handleAddActivity = () => {
-    setFormData((current) => ({
-      ...current,
-      activities: [
-        ...current.activities,
-        {
-          date: "",
-          time: "",
-          activity: "",
-        },
-      ],
-    }));
-  };
-
-
-  const handleRemoveActivity = (index) => {
-    setFormData((current) => {
-      const updatedActivities =
-        current.activities.filter(
-          (_, activityIndex) =>
-            activityIndex !== index
-        );
-
-      return {
-        ...current,
-        activities:
-          updatedActivities.length > 0
-            ? updatedActivities
-            : [
-                {
-                  date: "",
-                  time: "",
-                  activity: "",
-                },
-              ],
-      };
-    });
-  };
-
-
-
-  const handleFacilityChange = (
-    index,
-    field,
-    value
-  ) => {
-    setFormData((current) => {
-      const updatedFacilities = [
-        ...current.facilities,
-      ];
-
-      updatedFacilities[index] = {
-        ...updatedFacilities[index],
-        [field]: value,
-      };
-
-      return {
-        ...current,
-        facilities: updatedFacilities,
-      };
-    });
-  };
-
-
-  const handleAddFacility = () => {
-    setFormData((current) => ({
-      ...current,
-      facilities: [
-        ...current.facilities,
-        {
-          date: "",
-          time: "",
-          task: "",
-          assignedTo: "",
-          notes: "",
-        },
-      ],
-    }));
-  };
-
-
-  const handleRemoveFacility = (index) => {
-    setFormData((current) => {
-      const updatedFacilities =
-        current.facilities.filter(
-          (_, facilityIndex) =>
-            facilityIndex !== index
-        );
-
-      return {
-        ...current,
-        facilities:
-          updatedFacilities.length > 0
-            ? updatedFacilities
-            : [
-                {
-                  date: "",
-                  time: "",
-                  task: "",
-                  assignedTo: "",
-                  notes: "",
-                },
-              ],
-      };
-    });
-  };
 
 
   const handleMealToggle = (
@@ -3554,143 +3027,12 @@ export default function CreateBooking({
                   Meals
                 </h3> */}
 
-                <div className="rental-meal-schedule">
-
-                  <div className="rental-meal-schedule-header">
-                    <div>
-                      <h4>Meals by Day</h4>
-
-                    </div>
-
-                    <div className="rental-meal-total-badge">
-                      <strong>
-                        {mealTotals.total}
-                      </strong>
-
-                      <span>
-                        {mealTotals.total === 1
-                          ? "meal"
-                          : "meals"}
-                      </span>
-                    </div>
-                  </div>
-
-
-                  {!formData.startDate ||
-                  !formData.endDate ? (
-                    <div className="rental-meal-schedule-empty">
-                      Choose an arrival and departure
-                      date above to build the meal
-                      schedule.
-                    </div>
-                  ) : stayDates.length === 0 ? (
-                    <div className="rental-meal-schedule-empty">
-                      The departure date must be on or
-                      after the arrival date.
-                    </div>
-                  ) : (
-                    <div className="rental-meal-table-wrap">
-                      <table className="rental-meal-table">
-
-                        <thead>
-                          <tr>
-                            <th>Date</th>
-
-                            {MEAL_TYPES.map((meal) => (
-                              <th key={meal.key}>
-                                <strong>
-                                  {meal.shortLabel}
-                                </strong>
-
-                                <span>
-                                  {meal.label}
-                                </span>
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-
-
-                        <tbody>
-                          {stayDates.map((date) => (
-                            <tr key={date}>
-
-                              <td className="rental-meal-date">
-                                <strong>
-                                  {formatMealScheduleDate(
-                                    date
-                                  )}
-                                </strong>
-                              </td>
-
-
-                              {MEAL_TYPES.map((meal) => {
-                                const checked =
-                                  Boolean(
-                                    formData
-                                      .mealSchedule?.[
-                                        date
-                                      ]?.[meal.key]
-                                  );
-
-                                return (
-                                  <td key={meal.key}>
-                                    <label
-                                      className="rental-meal-checkbox"
-                                      title={`${meal.label} - ${formatMealScheduleDate(
-                                        date
-                                      )}`}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={() =>
-                                          handleMealToggle(
-                                            date,
-                                            meal.key
-                                          )
-                                        }
-                                        aria-label={`${meal.label} on ${formatMealScheduleDate(
-                                          date
-                                        )}`}
-                                      />
-
-                                      <span
-                                        aria-hidden="true"
-                                      />
-                                    </label>
-                                  </td>
-                                );
-                              })}
-
-                            </tr>
-                          ))}
-                        </tbody>
-
-
-                        <tfoot>
-                          <tr>
-                            <th>Totals</th>
-
-                            <td>
-                              {mealTotals.breakfast}
-                            </td>
-
-                            <td>
-                              {mealTotals.lunch}
-                            </td>
-
-                            <td>
-                              {mealTotals.dinner}
-                            </td>
-                          </tr>
-                        </tfoot>
-
-                      </table>
-                    </div>
-                  )}
-
-                </div>
+                <MealScheduleGrid
+                  startDate={formData.startDate}
+                  endDate={formData.endDate}
+                  mealSchedule={formData.mealSchedule}
+                  onToggle={handleMealToggle}
+                />
 
 
                 <div className="rental-field-grid rental-field-grid-3 rental-controlled-meal-times">
@@ -3829,105 +3171,12 @@ export default function CreateBooking({
                 </div>
 
 
-                <div className="rental-field rental-allergies-field">
-                  <span>Allergies / Dietary Restrictions</span>
-
-                  <div className="rental-allergy-headings">
-                    <span># Guests</span>
-                    <span>Allergy or dietary restriction</span>
-                    <span></span>
-                  </div>
-
-                  <div className="rental-allergy-list">
-                    {formData.allergies.map((allergy, index) => (
-                      <div
-                        className="rental-allergy-row"
-                        key={index}
-                      >
-                        <input
-                          type="number"
-                          min="1"
-                          value={allergy.count}
-                          onChange={(event) =>
-                            handleAllergyChange(
-                              index,
-                              "count",
-                              event.target.value
-                            )
-                          }
-                          placeholder="1"
-                        />
-
-                        <select
-                          value={allergy.name}
-                          onChange={(event) =>
-                            handleAllergyChange(
-                              index,
-                              "name",
-                              event.target.value
-                            )
-                          }
-                        >
-                          <option value="">
-                            Select allergy or dietary restriction
-                          </option>
-
-                          {allergy.name &&
-                            !allergyOptionGroups.some(
-                              (group) =>
-                                group.options.includes(
-                                  allergy.name
-                                )
-                            ) && (
-                              <option value={allergy.name}>
-                                Existing value: {allergy.name}
-                              </option>
-                            )}
-
-                          {allergyOptionGroups.map((group) => (
-                            <optgroup
-                              key={group.label}
-                              label={group.label}
-                            >
-                              {group.options.map((option) => (
-                                <option
-                                  key={option}
-                                  value={option}
-                                >
-                                  {option}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ))}
-                        </select>
-
-                        <div className="rental-allergy-actions">
-                          {formData.allergies.length > 1 && (
-                            <button
-                              type="button"
-                              className="rental-allergy-remove"
-                              onClick={() =>
-                                handleRemoveAllergy(index)
-                              }
-                              aria-label="Remove allergy"
-                              title="Remove allergy"
-                            >
-                              ×
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="rental-allergy-add-below"
-                    onClick={handleAddAllergy}
-                  >
-                    + Add another allergy
-                  </button>
-
+                <AllergyListField
+                  allergies={formData.allergies}
+                  onChange={(allergies) =>
+                    setFormData((current) => ({ ...current, allergies }))
+                  }
+                >
                   <label className="rental-allergy-notes">
                     <span>Additional Allergy Notes</span>
 
@@ -3939,7 +3188,7 @@ export default function CreateBooking({
                       placeholder="Severity, exceptions, cross-contamination concerns, or other details."
                     />
                   </label>
-                </div>
+                </AllergyListField>
 
                 <label className="rental-field">
                   <span>Other Meal Notes</span>
@@ -3975,106 +3224,12 @@ export default function CreateBooking({
 
             <div className="rental-section-body">
 
-              <div className="rental-field rental-allergies-field">
-
-                <span>Activity Schedule</span>
-
-                <p className="rental-controlled-data-note">
-                  Choose from the standardized activity list.
-                  Add another row when the group has more than one activity.
-                </p>
-
-                <div className="rental-allergy-headings">
-                  <span>Date</span>
-                  <span>Time</span>
-                  <span>Activity</span>
-                  <span></span>
-                </div>
-
-                <div className="rental-allergy-list">
-
-                  {formData.activities.map((activity, index) => (
-                    <div
-                      className="rental-allergy-row rental-activity-row"
-                      key={index}
-                    >
-
-                      <input
-                        type="date"
-                        value={activity.date}
-                        onChange={(event) =>
-                          handleActivityChange(
-                            index,
-                            "date",
-                            event.target.value
-                          )
-                        }
-                      />
-
-                      <TimeField
-                        value={activity.time}
-                        onChange={(value) =>
-                          handleActivityChange(index, "time", value)
-                        }
-                      />
-
-                      <select
-                        value={activity.activity}
-                        onChange={(event) =>
-                          handleActivityChange(
-                            index,
-                            "activity",
-                            event.target.value
-                          )
-                        }
-                      >
-                        <option value="">
-                          Select activity
-                        </option>
-
-                        {activity.activity &&
-                          !activityOptions.includes(
-                            activity.activity
-                          ) && (
-                            <option value={activity.activity}>
-                              Existing value: {activity.activity}
-                            </option>
-                          )}
-
-                        {activityOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-
-                      <div className="rental-allergy-actions">
-                        {formData.activities.length > 1 && (
-                          <button
-                            type="button"
-                            className="rental-allergy-remove"
-                            onClick={() =>
-                              handleRemoveActivity(index)
-                            }
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-
-                    </div>
-                  ))}
-
-                </div>
-
-                <button
-                  type="button"
-                  className="rental-allergy-add-below"
-                  onClick={handleAddActivity}
-                >
-                  + Add another activity
-                </button>
-
+              <ActivityListField
+                activities={formData.activities}
+                onChange={(activities) =>
+                  setFormData((current) => ({ ...current, activities }))
+                }
+              >
                 <label className="rental-allergy-notes">
                   <span>Activity Notes</span>
 
@@ -4087,7 +3242,7 @@ export default function CreateBooking({
                   />
                 </label>
 
-              </div>
+              </ActivityListField>
 
             </div>
 
@@ -4116,99 +3271,13 @@ export default function CreateBooking({
 
             <div className="rental-section-body">
 
-              <div className="rental-field rental-allergies-field">
-                <span>Facility Task Schedule</span>
-
-                <div className="rental-allergy-headings rental-facility-headings">
-                  <span>Date</span>
-                  <span>Time</span>
-                  <span>Task</span>
-                  <span>Assigned To</span>
-                  <span></span>
-                </div>
-
-                <div className="rental-allergy-list">
-                  {formData.facilities.map((facility, index) => (
-                    <div
-                      className="rental-allergy-row rental-facility-row"
-                      key={index}
-                    >
-                      <input
-                        type="date"
-                        value={facility.date}
-                        onChange={(event) =>
-                          handleFacilityChange(
-                            index,
-                            "date",
-                            event.target.value
-                          )
-                        }
-                      />
-
-                      <TimeField
-                        value={facility.time}
-                        onChange={(value) =>
-                          handleFacilityChange(index, "time", value)
-                        }
-                      />
-
-                      <input
-                        type="text"
-                        value={facility.task}
-                        placeholder="Example: Setup keyboard in Bethel"
-                        onChange={(event) =>
-                          handleFacilityChange(
-                            index,
-                            "task",
-                            event.target.value
-                          )
-                        }
-                      />
-
-                                            {/* Same staff list as Checklists and Staff Assignments (AUDIT-043). */}
-                      <select
-                        value={facility.assignedTo || ""}
-                        aria-label="Staff member"
-                        onChange={(event) =>
-                          handleFacilityChange(
-                            index,
-                            "assignedTo",
-                            event.target.value
-                          )
-                        }
-                      >
-                        <option value="">Unassigned</option>
-                        {getFacilityStaffOptions(
-                          staffUsers,
-                          facility.assignedTo
-                        ).map((name) => (
-                          <option value={name} key={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-
-                      <button
-                        type="button"
-                        className="rental-allergy-remove"
-                        onClick={() =>
-                          handleRemoveFacility(index)
-                        }
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  className="rental-allergy-add-below"
-                  onClick={handleAddFacility}
-                >
-                  + Add facility task
-                </button>
-
+              <FacilityListField
+                facilities={formData.facilities}
+                staffUsers={staffUsers}
+                onChange={(facilities) =>
+                  setFormData((current) => ({ ...current, facilities }))
+                }
+              >
                 <label className="rental-allergy-notes">
                   <span>Facility Notes</span>
 
@@ -4221,7 +3290,7 @@ export default function CreateBooking({
                   />
                 </label>
 
-              </div>
+              </FacilityListField>
             </div>
           </section>
 
@@ -4248,111 +3317,12 @@ export default function CreateBooking({
 
             <div className="rental-section-body">
 
-              <div className="rental-lodging-grid">
-
-                {lodgingFields.map((building) => (
-                  <label
-                    className="rental-lodging-field"
-                    key={building.name}
-                  >
-                    <div className="rental-lodging-info">
-
-                      {building.image && (
-                        <img
-                          className="rental-lodging-image"
-                          src={building.image}
-                          alt=""
-                        />
-                      )}
-
-                      <span className="rental-lodging-text">
-                        <strong>
-                          {building.label}
-                        </strong>
-
-                        {building.capacity && (
-                          <small>
-                            Capacity {building.capacity}
-                          </small>
-                        )}
-                      </span>
-
-                    </div>
-
-                    <input
-                      type="number"
-                      min="0"
-                      name={building.name}
-                      value={formData[building.name]}
-                      onChange={handleChange}
-                      placeholder="0"
-                    />
-                  </label>
-                ))}
-
-              </div>
-
-
-              <div className="rental-subsection">
-                <h3>Linens</h3>
-
-                <div className="rental-field-grid rental-linen-grid">
-
-                  <label className="rental-field">
-                    <span>Linen Option</span>
-
-                    <select
-                      name="linenOption"
-                      value={formData.linenOption}
-                      onChange={handleChange}
-                    >
-                      <option value="No">
-                        No linens
-                      </option>
-
-                      <option value="All">
-                        Linens for all guests
-                      </option>
-
-                      <option value="Some">
-                        Linens for some guests
-                      </option>
-                    </select>
-                  </label>
-
-
-                  <label className="rental-field">
-                    <span># of Full Sets</span>
-
-                    <input
-                      type="number"
-                      min="0"
-                      name="linenSets"
-                      value={formData.linenSets}
-                      onChange={handleChange}
-                      disabled={
-                        formData.linenOption === "No"
-                      }
-                    />
-                  </label>
-
-                  <label className="rental-field">
-                    <span># of Linen Pieces</span>
-
-                    <input
-                      type="number"
-                      min="0"
-                      name="linenPieces"
-                      value={formData.linenPieces || ""}
-                      onChange={handleChange}
-                      disabled={
-                        formData.linenOption === "No"
-                      }
-                    />
-                  </label>
-
-                </div>
-              </div>
+              <LodgingLinensFields
+                values={formData}
+                onChange={(name, value) =>
+                  setFormData((current) => ({ ...current, [name]: value }))
+                }
+              />
 
             </div>
           </section>

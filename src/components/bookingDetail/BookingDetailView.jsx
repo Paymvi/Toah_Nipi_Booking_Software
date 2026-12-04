@@ -259,6 +259,7 @@ The booking is kept and can be reinstated later.`;
       <BookingDetailsEditForm
         booking={booking}
         onSaveBooking={onSaveBooking}
+        staffUsers={staffUsers}
       />
     )}
 

@@ -1,261 +1,145 @@
 import { useState } from "react";
 import {
-  FaCalendarAlt,
   FaBed,
-  FaBuilding,
+  FaCalendarAlt,
   FaCheckCircle,
+  FaChild,
   FaDollarSign,
-  FaInfoCircle,
+  FaFileContract,
+  FaGlobeAmericas,
+  FaMoon,
+  FaTable,
+  FaUser,
+  FaUserMinus,
   FaUserPlus,
+  FaUsers,
+  FaUtensils,
 } from "react-icons/fa";
-import { isHousingAuthoritative } from "../../utils/masterImportMerge";
+import TimeField from "../TimeField";
+import MealScheduleGrid from "../MealScheduleGrid";
+import AllergyListField from "../AllergyListField";
+import ActivityListField from "../ActivityListField";
+import FacilityListField from "../FacilityListField";
+import LodgingLinensFields from "../LodgingLinensFields";
 import {
-  applyBookingClassification,
-  getBookingClassificationOptions,
-  getBookingClassificationValue,
-} from "../../utils/bookingClassification";
-import { mirrorTopLevelIntoDetails, recordStaffEdits } from "../../utils/bookingFields";
-import { getSecondaryContact, formatSecondaryContactPhone } from "../../utils/secondaryContact";
+  breakfastTimeOptions,
+  dinnerTimeOptions,
+  ethnicBreakdownOptions,
+  formatTimeOptionLabel,
+  lunchTimeOptions,
+  paymentMethods,
+  retreatTypes,
+} from "../../constants/bookingFormOptions";
+import { getBookingClassificationOptions } from "../../utils/bookingClassification";
+import { getMealTotals } from "../../utils/dateUtils";
+import { isHousingAuthoritative } from "../../utils/masterImportMerge";
+import { formatSecondaryContactPhone } from "../../utils/secondaryContact";
+import {
+  applyAllergyChange,
+  applyLodgingChange,
+  buildImportedBookingSave,
+  createImportedBookingFormState,
+} from "../../utils/importedBookingForm";
 
-function createBookingEditFormState(booking) {
-  const secondaryContact = getSecondaryContact(booking);
-
-  return {
-    ...secondaryContact,
-    secondaryContactPhone: formatSecondaryContactPhone(
-      secondaryContact.secondaryContactPhone
-    ),
-    organizationName: booking.organizationName || "",
-    contactName: booking.contactName === "No contact name" ? "" : booking.contactName || "",
-    email: booking.email === "No email provided" ? "" : booking.email || "",
-    phone: booking.phone === "No phone provided" ? "" : booking.phone || "",
-
-    startDate: booking.startDate || "",
-    endDate: booking.endDate || "",
-    desiredDatesText: booking.desiredDatesText || "",
-
-    attendeeCount: booking.attendeeCount || "",
-    retreatType: booking.retreatType || "",
-    classification: getBookingClassificationValue(booking),
-
-    roomName: booking.roomName === "Unassigned" ? "" : booking.roomName || "",
-    buildingsRooms: booking.buildingsRooms || "",
-
-    meals: booking.meals || "",
-    foodAllergies: booking.foodAllergies || "",
-    needToKnow: booking.needToKnow || "",
-    linenSets: booking.linenSets || "",
-    activities: booking.activities || "",
-
-    persons: booking.persons || "",
-    nights: booking.nights || "",
-    mealCount: booking.mealCount || "",
-    camperDays: booking.camperDays || "",
-
-    usageFee: booking.usageFee || "",
-    lodgingCost: booking.lodgingCost || "",
-    foodCost: booking.foodCost || "",
-    miscCost: booking.miscCost || "",
-
-    notes: booking.notes || "",
-  };
-}
-
-function BookingEditField({
-  label,
-  value,
-  onChange,
-  type = "text",
-  multiline = false,
-  full = false,
-  options,
-  name,
-  inputMode,
-  autoComplete,
-  pattern,
-  title,
-  readOnlyReason = "",
-}) {
-  const disabled = Boolean(readOnlyReason);
-
+// One labelled field in the Create Booking form's style.
+function Field({ label, icon: Icon, hint, full = false, children }) {
   return (
     <label className={`rental-field${full ? " rental-field-full" : ""}`}>
       <span>
+        {Icon && <Icon className="rental-field-label-icon" />}
         {label}
-        {readOnlyReason && <small>{readOnlyReason}</small>}
+        {hint && <small>{hint}</small>}
       </span>
-
-      {options ? (
-        <select
-          value={value || ""}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          {options.map((option) => {
-            const optionValue = typeof option === "object" ? option.value : option;
-            const optionLabel = typeof option === "object" ? option.label : option;
-
-            return (
-              <option value={optionValue} key={optionValue}>
-                {optionLabel}
-              </option>
-            );
-          })}
-        </select>
-      ) : multiline ? (
-        <textarea
-          value={value || ""}
-          rows="3"
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <input
-          type={type}
-          name={name}
-          inputMode={inputMode}
-          autoComplete={autoComplete}
-          pattern={pattern}
-          title={title}
-          value={value || ""}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
+      {children}
     </label>
   );
 }
 
-// Top-level fields this form edits; changes are recorded for re-imports.
-const BOOKING_EDIT_TRACKED_FIELDS = [
-  "organizationName", "contactName", "email", "phone",
-  "startDate", "endDate", "desiredDatesText",
-  "attendeeCount", "retreatType", "status", "waitlist",
-  "roomName", "buildingsRooms",
-  "meals", "foodAllergies", "needToKnow", "linenSets", "activities",
-  "persons", "nights", "mealCount", "camperDays",
-  "usageFee", "lodgingCost", "foodCost", "miscCost",
-  "notes",
-];
+function SectionHeader({ icon: Icon, title, description }) {
+  return (
+    <header className="rental-section-header">
+      <div className="rental-section-icon">
+        <Icon />
+      </div>
+      <div>
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+    </header>
+  );
+}
 
-export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
+function MealTimeField({ label, name, value, options, help, onChange }) {
+  const isListed = options.some((option) => option.value === value);
+
+  return (
+    <label className="rental-field rental-controlled-select-field">
+      <span>{label}</span>
+      <select name={name} value={value} onChange={onChange}>
+        <option value="">Select {label.toLowerCase()}</option>
+        {value && !isListed && (
+          <option value={value}>Existing value: {formatTimeOptionLabel(value)}</option>
+        )}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <small className="rental-controlled-field-help">{help}</small>
+    </label>
+  );
+}
+
+export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUsers = [] }) {
   const [isSaving, setIsSaving] = useState(false);
   const [wasSaved, setWasSaved] = useState(false);
-  const housingIsAuthoritative = isHousingAuthoritative(booking);
-  const housingReadOnlyReason = housingIsAuthoritative
-    ? "Managed on the Housing tab."
-    : "";
-  const [formData, setFormData] = useState(() =>
-    createBookingEditFormState(booking)
-  );
+  const [formData, setFormData] = useState(() => createImportedBookingFormState(booking));
   const [savedFormJson, setSavedFormJson] = useState(() =>
-    JSON.stringify(createBookingEditFormState(booking))
+    JSON.stringify(createImportedBookingFormState(booking))
   );
 
   // Another booking opened: start from its saved values.
   const [formBookingId, setFormBookingId] = useState(booking.id);
   if (formBookingId !== booking.id) {
-    const nextFormData = createBookingEditFormState(booking);
+    const nextFormData = createImportedBookingFormState(booking);
     setFormBookingId(booking.id);
     setFormData(nextFormData);
     setSavedFormJson(JSON.stringify(nextFormData));
     setWasSaved(false);
   }
 
-  const updateField = (fieldName, value) => {
+  const housingReadOnly = isHousingAuthoritative(booking) ? "Managed on the Housing tab" : "";
+
+  const update = (change) => {
     setWasSaved(false);
-    setFormData((currentData) => ({
-      ...currentData,
-      [fieldName]: value,
-    }));
+    setFormData(change);
   };
+  const updateValues = (values) => update((current) => ({ ...current, ...values }));
+  const handleChange = (event) => updateValues({ [event.target.name]: event.target.value });
+
+  const handleMealToggle = (date, mealKey) =>
+    update((current) => {
+      const day = current.mealSchedule[date] || { breakfast: false, lunch: false, dinner: false };
+      return {
+        ...current,
+        mealSchedule: { ...current.mealSchedule, [date]: { ...day, [mealKey]: !day[mealKey] } },
+      };
+    });
+
+  const mealTotal = getMealTotals(formData).total;
+  const ethnicHelp = ethnicBreakdownOptions.find(
+    (option) => option.value === formData.ethnicBreakdown
+  )?.description;
+  const isArchive = formData.classification === "archive";
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (isSaving) {
-      return;
-    }
-
-    const desiredDatesText =
-      formData.desiredDatesText.trim() ||
-      [formData.startDate, formData.endDate].filter(Boolean).join(" - ");
-
-    const updatedBooking = {
-      ...booking,
-
-      organizationName:
-        formData.organizationName.trim() || "Unnamed Organization",
-
-      contactName: formData.contactName.trim(),
-      name: formData.contactName.trim(),
-
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-
-      rentalFormDetails: {
-        ...(booking.rentalFormDetails || {}),
-        secondaryContactName: formData.secondaryContactName.trim(),
-        secondaryContactPhone: formData.secondaryContactPhone.trim(),
-        secondaryContactEmail: formData.secondaryContactEmail.trim(),
-      },
-
-      startDate: formData.startDate,
-      endDate: formData.endDate,
-      desiredDatesText,
-
-      attendeeCount: formData.attendeeCount.trim(),
-      groupSize: formData.attendeeCount.trim(),
-
-      retreatType: formData.retreatType.trim(),
-
-      // The Housing tab owns lodging once it has been saved (AUDIT-007).
-      roomName: housingIsAuthoritative
-        ? booking.roomName
-        : formData.roomName.trim() || "Unassigned",
-      buildingsRooms: housingIsAuthoritative
-        ? booking.buildingsRooms
-        : formData.buildingsRooms.trim(),
-
-      meals: formData.meals.trim(),
-      foodAllergies: formData.foodAllergies.trim(),
-      needToKnow: formData.needToKnow.trim(),
-      linenSets: formData.linenSets.trim(),
-      activities: formData.activities.trim(),
-
-      persons: formData.persons.trim(),
-      nights: formData.nights.trim(),
-      mealCount: formData.mealCount.trim(),
-      camperDays: formData.camperDays.trim(),
-
-      usageFee: formData.usageFee.trim(),
-      lodgingCost: formData.lodgingCost.trim(),
-      foodCost: formData.foodCost.trim(),
-      miscCost: formData.miscCost.trim(),
-
-      notes: formData.notes.trim(),
-    };
-
-    /*
-      Classification replaces the old status dropdowns; status and waitlist
-      change only when staff pick a different classification. Then the
-      edited fields are recorded (re-imports keep them) and copied into the
-      duplicated detail copies Master records carry (AUDIT-003).
-    */
-    const classifiedBooking = applyBookingClassification(
-      updatedBooking,
-      formData.classification
-    );
-    const trackedBooking = recordStaffEdits(
-      booking,
-      classifiedBooking,
-      BOOKING_EDIT_TRACKED_FIELDS
-    );
-    const bookingToSave = mirrorTopLevelIntoDetails(trackedBooking);
+    if (isSaving) return;
 
     setIsSaving(true);
-
     try {
-      await onSaveBooking(bookingToSave);
+      await onSaveBooking(buildImportedBookingSave(booking, formData));
       setSavedFormJson(JSON.stringify(formData));
       setWasSaved(true);
     } catch {
@@ -275,7 +159,6 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
         {wasSaved && (
           <div className="success-message">
             <FaCheckCircle />
-
             <div>
               <strong>Booking updated.</strong>
               <span>Your changes have been saved.</span>
@@ -287,322 +170,531 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking }) {
           className="rental-form"
           onSubmit={handleSubmit}
           data-tutorial-unsaved={
-            JSON.stringify(formData) !== savedFormJson
-              ? "changes on the Edit tab"
-              : undefined
+            JSON.stringify(formData) !== savedFormJson ? "changes on the Edit tab" : undefined
           }
         >
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaBuilding />
+          {/* GUEST GROUP */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaUsers} title="Guest Group" />
+
+            <div className="rental-section-body">
+              <div className="rental-field-grid">
+                <Field label="Guest Group Name" full>
+                  <input
+                    type="text"
+                    name="organizationName"
+                    value={formData.organizationName}
+                    onChange={handleChange}
+                    placeholder="Example: Community Bible Church"
+                  />
+                </Field>
+
+                <Field label="Primary Contact">
+                  <input
+                    type="text"
+                    name="contactName"
+                    value={formData.contactName}
+                    onChange={handleChange}
+                    placeholder="Contact person's name"
+                  />
+                </Field>
+
+                <Field label="Retreat Type">
+                  <select name="retreatType" value={formData.retreatType} onChange={handleChange}>
+                    <option value="">Select retreat type</option>
+                    {formData.retreatType && !retreatTypes.includes(formData.retreatType) && (
+                      <option value={formData.retreatType}>
+                        Existing value: {formData.retreatType}
+                      </option>
+                    )}
+                    {retreatTypes.map((retreatType) => (
+                      <option key={retreatType} value={retreatType}>
+                        {retreatType}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <div className="rental-stay-schedule rental-field-full">
+                  {[
+                    ["Arrival", "startDate", "arrivalTime"],
+                    ["Departure", "endDate", "departureTime"],
+                  ].map(([title, dateName, timeName]) => (
+                    <div className="rental-stay-schedule-group" key={title}>
+                      <span className="rental-stay-schedule-title">{title}</span>
+                      <div className="rental-stay-schedule-fields">
+                        <Field label="Date">
+                          <input
+                            type="date"
+                            name={dateName}
+                            value={formData[dateName]}
+                            onChange={handleChange}
+                          />
+                        </Field>
+                        <Field label="Time">
+                          <TimeField
+                            name={timeName}
+                            value={formData[timeName]}
+                            onChange={(value) => updateValues({ [timeName]: value })}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <Field label="Phone">
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="XXX-XXX-XXXX"
+                    autoComplete="tel"
+                  />
+                </Field>
+
+                <Field label="Email">
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="name@example.com"
+                  />
+                </Field>
+
+                <Field label="Mailing Address" full>
+                  <input
+                    type="text"
+                    name="mailingAddress"
+                    value={formData.mailingAddress}
+                    onChange={handleChange}
+                    placeholder="Street, city, state, ZIP"
+                  />
+                </Field>
+              </div>
+
+              <div className="rental-subsection">
+                <h3>Secondary Contact (Optional)</h3>
+
+                <div className="rental-field-grid">
+                  <Field label="Secondary Contact Name" full>
+                    <input
+                      type="text"
+                      name="secondaryContactName"
+                      value={formData.secondaryContactName}
+                      onChange={handleChange}
+                      autoComplete="section-secondary name"
+                      placeholder="Additional contact person's name"
+                    />
+                  </Field>
+
+                  <Field label="Secondary Contact Phone">
+                    <input
+                      type="tel"
+                      name="secondaryContactPhone"
+                      value={formData.secondaryContactPhone}
+                      onChange={(event) =>
+                        updateValues({
+                          secondaryContactPhone: formatSecondaryContactPhone(event.target.value),
+                        })
+                      }
+                      placeholder="XXX-XXX-XXXX"
+                      inputMode="numeric"
+                      autoComplete="section-secondary tel"
+                      pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
+                      title="Enter a 10-digit phone number"
+                    />
+                  </Field>
+
+                  <Field label="Secondary Contact Email">
+                    <input
+                      type="email"
+                      name="secondaryContactEmail"
+                      value={formData.secondaryContactEmail}
+                      onChange={handleChange}
+                      autoComplete="section-secondary email"
+                      placeholder="name@example.com"
+                    />
+                  </Field>
+                </div>
+              </div>
             </div>
+          </section>
 
-            <div>
-              <h2>Group Information</h2>
-              <p>Organization, contact, and basic rental identity.</p>
+          {/* GUEST INFORMATION */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaUsers} title="Guest Information" />
+
+            <div className="rental-section-body">
+              <div className="rental-subsection">
+                <h3>Approximate Guests</h3>
+
+                <div className="rental-field-grid rental-approx-guests-grid">
+                  <Field label="Estimated Total Guests" icon={FaUsers} full>
+                    <input
+                      type="text"
+                      name="attendeeCount"
+                      value={formData.attendeeCount}
+                      onChange={handleChange}
+                      placeholder="Total estimated group size"
+                    />
+                  </Field>
+                  {[
+                    ["Adults", FaUser, "approxAdultGuests"],
+                    ["Under 3", FaChild, "approxChildrenUnder3"],
+                    ["Ages 3–17", FaChild, "approxChildren3to17"],
+                    ["Min Guarantee", FaUserMinus, "minimumGuarantee"],
+                    ["Max Guarantee", FaUserPlus, "maximumGuarantee"],
+                  ].map(([label, icon, name]) => (
+                    <Field label={label} icon={icon} key={name}>
+                      <input type="number" min="0" name={name} value={formData[name]} onChange={handleChange} />
+                    </Field>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rental-subsection">
+                <h3>Actual Guests</h3>
+
+                <div className="rental-field-grid rental-actual-guests-grid">
+                  {[
+                    ["Adults", FaUser, "actualAdultGuests"],
+                    ["Under 3", FaChild, "actualChildrenUnder3"],
+                    ["Ages 3–17", FaChild, "actualChildren3to17"],
+                  ].map(([label, icon, name]) => (
+                    <Field label={label} icon={icon} key={name}>
+                      <input type="number" min="0" name={name} value={formData[name]} onChange={handleChange} />
+                    </Field>
+                  ))}
+
+                  <label className="rental-field">
+                    <span>
+                      <FaGlobeAmericas className="rental-field-label-icon" />
+                      Ethnic Breakdown
+                      <small>Optional</small>
+                    </span>
+                    <select name="ethnicBreakdown" value={formData.ethnicBreakdown} onChange={handleChange}>
+                      {formData.ethnicBreakdown && !ethnicHelp && (
+                        <option value={formData.ethnicBreakdown}>
+                          Existing value: {formData.ethnicBreakdown}
+                        </option>
+                      )}
+                      {ethnicBreakdownOptions.map((option) => (
+                        <option value={option.value} key={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    {ethnicHelp && <small className="ethnic-breakdown-help">{ethnicHelp}</small>}
+                  </label>
+                </div>
+              </div>
+
+              <div className="rental-subsection rental-day-campers-subsection">
+                <h3>Day Campers</h3>
+
+                <div className="rental-field-grid rental-day-campers-grid">
+                  <Field label="# of Day Campers">
+                    <input type="number" min="0" step="1" name="dayCamperCount" value={formData.dayCamperCount} onChange={handleChange} placeholder="0" />
+                  </Field>
+                  <Field label="# of Meals per Camper">
+                    <input type="number" min="0" step="1" name="dayCamperMeals" value={formData.dayCamperMeals} onChange={handleChange} placeholder="0" />
+                  </Field>
+                </div>
+              </div>
+
+              <div className="rental-subsection">
+                <h3>Rates & Stay</h3>
+
+                <div className="rental-field-grid rental-field-grid-4">
+                  {[
+                    ["Adult Rate Quoted", "adultRateQuoted"],
+                    ["Child Rate Quoted", "childRateQuoted"],
+                  ].map(([label, name]) => (
+                    <Field label={label} key={name}>
+                      <div className="rental-currency-input">
+                        <span className="rental-currency-symbol">$</span>
+                        <input type="number" step="0.01" min="0" name={name} value={formData[name]} onChange={handleChange} />
+                      </div>
+                    </Field>
+                  ))}
+
+                  <Field label="# of Nights" icon={FaMoon}>
+                    <input type="number" min="0" name="nights" value={formData.nights} onChange={handleChange} />
+                  </Field>
+
+                  {/* Counted from the meal grid once it has meals; imported counts stay editable until then. */}
+                  {mealTotal > 0 ? (
+                    <Field label="# of Meals" icon={FaUtensils} hint="Auto-calculated">
+                      <input type="number" min="0" value={mealTotal} readOnly />
+                    </Field>
+                  ) : (
+                    <Field label="# of Meals" icon={FaUtensils}>
+                      <input type="number" min="0" name="mealCount" value={formData.mealCount} onChange={handleChange} />
+                    </Field>
+                  )}
+                </div>
+              </div>
             </div>
-          </header>
+          </section>
 
-          <div className="rental-section-body">
-
-          <div className="rental-field-grid">
-            <BookingEditField
-              label="Rental / Group Name"
-              value={formData.organizationName}
-              onChange={(value) => updateField("organizationName", value)}
+          {/* INQUIRY + PAYMENT */}
+          <section className="rental-form-section">
+            <SectionHeader
+              icon={FaDollarSign}
+              title="Inquiry & Payment"
+              description="Contract, deposit and insurance progress is tracked in the guest portal."
             />
 
-            <BookingEditField
-              label="Primary Contact"
-              value={formData.contactName}
-              onChange={(value) => updateField("contactName", value)}
+            <div className="rental-section-body">
+              <div className="rental-field-grid">
+                <Field label="Inquiry Date">
+                  <input type="date" name="inquiryDate" value={formData.inquiryDate} onChange={handleChange} />
+                </Field>
+
+                <Field label="Deposit Amount">
+                  <input type="number" step="0.01" min="0" name="depositAmount" value={formData.depositAmount} onChange={handleChange} placeholder="$" />
+                </Field>
+
+                <Field label="Payment Method" full>
+                  <select name="paymentMethod" value={formData.paymentMethod} onChange={handleChange}>
+                    <option value="">Select payment method</option>
+                    {formData.paymentMethod && !paymentMethods.includes(formData.paymentMethod) && (
+                      <option value={formData.paymentMethod}>
+                        Existing value: {formData.paymentMethod}
+                      </option>
+                    )}
+                    {paymentMethods.filter(Boolean).map((method) => (
+                      <option value={method} key={method}>
+                        {method}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          {/* MEALS */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaUtensils} title="Meals" />
+
+            <div className="rental-section-body">
+              <div className="rental-subsection">
+                <MealScheduleGrid
+                  startDate={formData.startDate}
+                  endDate={formData.endDate}
+                  mealSchedule={formData.mealSchedule}
+                  onToggle={handleMealToggle}
+                />
+
+                <div className="rental-field-grid rental-field-grid-3 rental-controlled-meal-times">
+                  <MealTimeField label="Breakfast Time" name="breakfastTime" value={formData.breakfastTime} options={breakfastTimeOptions} help="6:00 AM–9:30 AM in 15-minute increments" onChange={handleChange} />
+                  <MealTimeField label="Lunch Time" name="lunchTime" value={formData.lunchTime} options={lunchTimeOptions} help="11:30 AM–1:30 PM in 15-minute increments" onChange={handleChange} />
+                  <MealTimeField label="Dinner Time" name="dinnerTime" value={formData.dinnerTime} options={dinnerTimeOptions} help="5:00 PM–7:00 PM in 15-minute increments" onChange={handleChange} />
+                </div>
+
+                <AllergyListField
+                  allergies={formData.allergies}
+                  onChange={(allergies) => update((current) => applyAllergyChange(current, { allergies }))}
+                >
+                  <label className="rental-allergy-notes">
+                    <span>Additional Allergy Notes</span>
+                    <textarea
+                      rows="3"
+                      value={formData.allergyNotes}
+                      onChange={(event) =>
+                        update((current) => applyAllergyChange(current, { allergyNotes: event.target.value }))
+                      }
+                      placeholder="Severity, exceptions, cross-contamination concerns, or other details."
+                    />
+                  </label>
+                </AllergyListField>
+
+                <Field label="Other Meal Notes">
+                  <textarea
+                    name="mealNotes"
+                    rows="3"
+                    value={formData.mealNotes}
+                    onChange={handleChange}
+                    placeholder="Skipped meals, timing notes, food service details, etc."
+                  />
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          {/* ACTIVITIES */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaCalendarAlt} title="Activities" />
+
+            <div className="rental-section-body">
+              <ActivityListField
+                activities={formData.activityRows}
+                onChange={(activityRows) => updateValues({ activityRows })}
+              >
+                <label className="rental-allergy-notes">
+                  <span>Activity Notes</span>
+                  <textarea
+                    name="activityNotes"
+                    rows="3"
+                    value={formData.activityNotes}
+                    onChange={handleChange}
+                    placeholder="Special instructions, equipment needs, or activity details."
+                  />
+                </label>
+              </ActivityListField>
+            </div>
+          </section>
+
+          {/* FACILITIES */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaUsers} title="Facilities" description="Facility preparation tasks and assigned staff." />
+
+            <div className="rental-section-body">
+              <FacilityListField
+                facilities={formData.facilities}
+                staffUsers={staffUsers}
+                onChange={(facilities) => updateValues({ facilities })}
+              >
+                <label className="rental-allergy-notes">
+                  <span>Facility Notes</span>
+                  <textarea
+                    name="facilityNotes"
+                    rows="3"
+                    value={formData.facilityNotes}
+                    onChange={handleChange}
+                    placeholder="Special setup instructions, maintenance notes, or facility details."
+                  />
+                </label>
+              </FacilityListField>
+            </div>
+          </section>
+
+          {/* LODGING */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaBed} title="Lodging & Linens" description="Guest assignments and linen requirements." />
+
+            <div className="rental-section-body">
+              <LodgingLinensFields
+                values={{ ...formData, linenSets: formData.linenFullSets }}
+                onChange={(name, value) =>
+                  update((current) => applyLodgingChange(current, booking, name, value))
+                }
+              />
+            </div>
+          </section>
+
+          {/* BOOKING */}
+          <section className="rental-form-section">
+            <SectionHeader
+              icon={FaFileContract}
+              title="Booking"
+              description="Mark a cancellation or waitlist here. Contract, deposit and other progress is tracked in the guest portal."
             />
 
-            <BookingEditField
-              label="Email"
-              type="email"
-              value={formData.email}
-              onChange={(value) => updateField("email", value)}
+            <div className="rental-section-body">
+              <div className="rental-field-grid">
+                <Field label="Booking" hint={isArchive ? "Archive records cannot be reclassified" : ""}>
+                  <select name="classification" value={formData.classification} onChange={handleChange} disabled={isArchive}>
+                    {getBookingClassificationOptions(booking).map((option) => (
+                      <option value={option.value} key={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          {/* NOTES */}
+          <section className="rental-form-section">
+            <SectionHeader icon={FaFileContract} title="Additional Notes" description="Other information staff should know." />
+
+            <div className="rental-section-body">
+              <Field label="Booking Notes">
+                <textarea
+                  name="notes"
+                  rows="6"
+                  value={formData.notes}
+                  onChange={handleChange}
+                  placeholder="Special arrangements, accessibility needs, follow-up items, questions, or other information."
+                />
+              </Field>
+            </div>
+          </section>
+
+          {/* SPREADSHEET COLUMNS: imported bookings only */}
+          <section className="rental-form-section">
+            <SectionHeader
+              icon={FaTable}
+              title="Spreadsheet Fields"
+              description="Columns from the imported spreadsheet. Lodging, linens and the allergy list above update them when they change."
             />
 
-            <BookingEditField
-              label="Phone"
-              value={formData.phone}
-              onChange={(value) => updateField("phone", value)}
-            />
+            <div className="rental-section-body">
+              <div className="rental-subsection">
+                <h3>Lodging</h3>
+
+                <div className="rental-field-grid rental-field-grid-3">
+                  <Field label="Assigned Room / Area" hint={housingReadOnly}>
+                    <input type="text" name="roomName" value={formData.roomName} onChange={handleChange} disabled={Boolean(housingReadOnly)} />
+                  </Field>
+                  <Field label="Buildings / Rooms" hint={housingReadOnly}>
+                    <input type="text" name="buildingsRooms" value={formData.buildingsRooms} onChange={handleChange} disabled={Boolean(housingReadOnly)} />
+                  </Field>
+                  <Field label="Linen Sets">
+                    <input type="text" name="linenSets" value={formData.linenSets} onChange={handleChange} />
+                  </Field>
+                </div>
+              </div>
+
+              <div className="rental-subsection">
+                <h3>Meals & Program</h3>
+
+                <div className="rental-field-grid">
+                  {[
+                    ["Meals", "meals"],
+                    ["Food Allergies", "foodAllergies"],
+                    ["Activities", "activities"],
+                    ["Need To Know", "needToKnow"],
+                  ].map(([label, name]) => (
+                    <Field label={label} key={name}>
+                      <textarea name={name} rows="3" value={formData[name]} onChange={handleChange} />
+                    </Field>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rental-subsection">
+                <h3>Counts & Billing</h3>
+
+                <div className="rental-field-grid rental-field-grid-3">
+                  {[
+                    ["# Persons", "persons"],
+                    ["Camper Days", "camperDays"],
+                    ["Usage Fee", "usageFee"],
+                    ["$ Lodging", "lodgingCost"],
+                    ["$ Food", "foodCost"],
+                    ["$ Misc.", "miscCost"],
+                  ].map(([label, name]) => (
+                    <Field label={label} key={name}>
+                      <input type="text" name={name} value={formData[name]} onChange={handleChange} />
+                    </Field>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div className="form-actions" data-tutorial-target="booking-edit-actions">
+            <button type="submit" disabled={isSaving} data-tutorial-guard>
+              {isSaving ? "Saving..." : "Save Changes"}
+            </button>
           </div>
-          </div>
-        </section>
-
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaUserPlus />
-            </div>
-
-            <div>
-              <h2>Secondary Contact (Optional)</h2>
-              <p>All three fields can be left blank.</p>
-            </div>
-          </header>
-
-          <div className="rental-section-body">
-
-          <div className="rental-field-grid">
-            <BookingEditField
-              label="Secondary Contact Name"
-              name="secondaryContactName"
-              autoComplete="section-secondary name"
-              value={formData.secondaryContactName}
-              onChange={(value) => updateField("secondaryContactName", value)}
-            />
-
-            <BookingEditField
-              label="Secondary Contact Phone"
-              name="secondaryContactPhone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="section-secondary tel"
-              pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
-              title="Enter a 10-digit phone number"
-              value={formData.secondaryContactPhone}
-              onChange={(value) => updateField(
-                "secondaryContactPhone",
-                formatSecondaryContactPhone(value)
-              )}
-            />
-
-            <BookingEditField
-              label="Secondary Contact Email"
-              name="secondaryContactEmail"
-              type="email"
-              autoComplete="section-secondary email"
-              value={formData.secondaryContactEmail}
-              onChange={(value) => updateField("secondaryContactEmail", value)}
-            />
-          </div>
-          </div>
-        </section>
-
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaCalendarAlt />
-            </div>
-
-            <div>
-              <h2>Rental Details</h2>
-              <p>Dates, guest count, and whether the booking is cancelled or waitlisted. Contract, deposit and other progress is tracked in the guest portal.</p>
-            </div>
-          </header>
-
-          <div className="rental-section-body">
-
-          <div className="rental-field-grid">
-            <BookingEditField
-              label="Start Date"
-              type="date"
-              value={formData.startDate}
-              onChange={(value) => updateField("startDate", value)}
-            />
-
-            <BookingEditField
-              label="End Date"
-              type="date"
-              value={formData.endDate}
-              onChange={(value) => updateField("endDate", value)}
-            />
-
-            <BookingEditField
-              label="Guest Count"
-              value={formData.attendeeCount}
-              onChange={(value) => updateField("attendeeCount", value)}
-            />
-
-            <BookingEditField
-              label="Retreat Type"
-              value={formData.retreatType}
-              onChange={(value) => updateField("retreatType", value)}
-            />
-
-            <BookingEditField
-              label="Booking"
-              value={formData.classification}
-              options={getBookingClassificationOptions(booking)}
-              readOnlyReason={
-                formData.classification === "archive"
-                  ? "Archive records cannot be reclassified."
-                  : ""
-              }
-              onChange={(value) => updateField("classification", value)}
-            />
-          </div>
-          </div>
-        </section>
-
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaBed />
-            </div>
-
-            <div>
-              <h2>Housing & Program</h2>
-              <p>Rooms, meals, linen sets, activities, and staff notes.</p>
-            </div>
-          </header>
-
-          <div className="rental-section-body">
-
-          <div className="rental-field-grid">
-            <BookingEditField
-              label="Assigned Room / Area"
-              value={formData.roomName}
-              readOnlyReason={housingReadOnlyReason}
-              onChange={(value) => updateField("roomName", value)}
-            />
-
-            <BookingEditField
-              label="Buildings / Rooms"
-              value={formData.buildingsRooms}
-              readOnlyReason={housingReadOnlyReason}
-              onChange={(value) => updateField("buildingsRooms", value)}
-            />
-
-            <BookingEditField
-              label="Meals"
-              value={formData.meals}
-              onChange={(value) => updateField("meals", value)}
-            />
-
-            <BookingEditField
-              label="# Meals"
-              value={formData.mealCount}
-              onChange={(value) => updateField("mealCount", value)}
-            />
-
-            <BookingEditField
-              label="Linen Sets"
-              value={formData.linenSets}
-              onChange={(value) => updateField("linenSets", value)}
-            />
-
-            <BookingEditField
-              label="Activities"
-              value={formData.activities}
-              onChange={(value) => updateField("activities", value)}
-            />
-
-            <BookingEditField
-              label="Food Allergies"
-              value={formData.foodAllergies}
-              multiline
-              onChange={(value) => updateField("foodAllergies", value)}
-            />
-
-            <BookingEditField
-              label="Need To Know"
-              value={formData.needToKnow}
-              multiline
-              onChange={(value) => updateField("needToKnow", value)}
-            />
-          </div>
-          </div>
-        </section>
-
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaDollarSign />
-            </div>
-
-            <div>
-              <h2>Counts & Billing</h2>
-              <p>Optional spreadsheet-style values for reporting.</p>
-            </div>
-          </header>
-
-          <div className="rental-section-body">
-
-          <div className="rental-field-grid">
-            <BookingEditField
-              label="# Persons"
-              value={formData.persons}
-              onChange={(value) => updateField("persons", value)}
-            />
-
-            <BookingEditField
-              label="# Nights"
-              value={formData.nights}
-              onChange={(value) => updateField("nights", value)}
-            />
-
-            <BookingEditField
-              label="Camper Days"
-              value={formData.camperDays}
-              onChange={(value) => updateField("camperDays", value)}
-            />
-
-            <BookingEditField
-              label="Usage Fee"
-              value={formData.usageFee}
-              onChange={(value) => updateField("usageFee", value)}
-            />
-
-            <BookingEditField
-              label="$ Lodging"
-              value={formData.lodgingCost}
-              onChange={(value) => updateField("lodgingCost", value)}
-            />
-
-            <BookingEditField
-              label="$ Food"
-              value={formData.foodCost}
-              onChange={(value) => updateField("foodCost", value)}
-            />
-
-            <BookingEditField
-              label="$ Misc."
-              value={formData.miscCost}
-              onChange={(value) => updateField("miscCost", value)}
-            />
-          </div>
-          </div>
-        </section>
-
-        <section className="rental-form-section">
-          <header className="rental-section-header">
-            <div className="rental-section-icon">
-              <FaInfoCircle />
-            </div>
-
-            <div>
-              <h2>Additional Notes</h2>
-              <p>Internal notes for staff follow-up.</p>
-            </div>
-          </header>
-
-          <div className="rental-section-body">
-
-          <BookingEditField
-            full
-            label="Notes"
-            value={formData.notes}
-            multiline
-            onChange={(value) => updateField("notes", value)}
-          />
-          </div>
-        </section>
-
-        <div
-          className="form-actions"
-          data-tutorial-target="booking-edit-actions"
-        >
-          <button type="submit" disabled={isSaving} data-tutorial-guard>
-            {isSaving ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
         </form>
       </section>
     </main>
