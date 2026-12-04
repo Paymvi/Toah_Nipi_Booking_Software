@@ -9,6 +9,7 @@ import { isHousingAuthoritative } from "./masterImportMerge";
 import { masterImportUnknown } from "./masterImport";
 import { getRecordKind, isActiveBooking, RECORD_KIND } from "./bookingClassification";
 import { getLocalDate } from "./dateUtils";
+import { getGuestCount } from "./mealPlan";
 
 /* =========================================================
    DASHBOARD HOME — OPERATIONAL HELPERS
@@ -111,20 +112,39 @@ function isDashboardHomeDayUseBooking(booking) {
   );
 }
 
-export function getDashboardHomeGuestCount(booking) {
-  const rawValue =
-    booking?.attendeeCount ||
-    booking?.persons ||
-    "";
+const guests = (n) => `${n} guest${n === 1 ? "" : "s"}`;
 
-  const numericValue = Number(
-    String(rawValue)
-      .replace(/[^0-9.-]/g, "")
-  );
+// Actual count, else the estimate (same rule as the staff app).
+function getDashboardHomeGuests(booking) {
+  const { value, status } = getGuestCount(booking);
+  const details = booking?.rentalFormDetails || {};
+  // A bare attendee count may be actual or estimate; only label what is known to be an estimate.
+  const knownEstimate =
+    details.importedGuestCountKind === "estimated" ||
+    [details.approxTotalGuests, details.approxAdultGuests, details.approxChildrenUnder3,
+      details.approxChildren3to17, details.approxChildrenGuests].some((v) => String(v ?? "").trim() !== "");
+  return { value: value ?? 0, estimate: status === "estimate" && knownEstimate };
+}
 
-  return Number.isFinite(numericValue)
-    ? numericValue
-    : 0;
+// "12 guests", "12 guests (estimate)", or "" when nothing is known.
+export function getDashboardHomeGuestLabel(booking) {
+  const { value, estimate } = getDashboardHomeGuests(booking);
+  if (!value) return "";
+  return `${guests(value)}${estimate ? " (estimate)" : ""}`;
+}
+
+// Total kept apart from estimates: "45 guests + 60 estimated", "60 guests (estimate)", "0 guests".
+export function getDashboardHomeGuestTotal(bookings) {
+  let counted = 0;
+  let estimated = 0;
+  bookings.forEach((booking) => {
+    const { value, estimate } = getDashboardHomeGuests(booking);
+    if (estimate) estimated += value;
+    else counted += value;
+  });
+  if (!estimated) return guests(counted);
+  if (!counted) return `${guests(estimated)} (estimate)`;
+  return `${guests(counted)} + ${estimated} estimated`;
 }
 
 // Shared lodging reader: Housing tab values once saved, else imported text.

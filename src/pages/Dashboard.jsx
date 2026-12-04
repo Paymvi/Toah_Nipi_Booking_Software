@@ -64,7 +64,8 @@ import {
   getDashboardHomeDay,
   isDashboardHomeInactiveBooking,
   dashboardHomeBookingTouchesDate,
-  getDashboardHomeGuestCount,
+  getDashboardHomeGuestTotal,
+  getDashboardHomeGuestLabel,
   getDashboardHomeBookingDate,
   isDashboardHomePlainInquiry,
   dashboardHomeBookingNeedsHousing,
@@ -1679,13 +1680,8 @@ export default function Dashboard() {
     );
 
   const dashboardGuestsToday =
-    dashboardBookingsToday.reduce(
-      (total, booking) =>
-        total +
-        getDashboardHomeGuestCount(
-          booking
-        ),
-      0
+    getDashboardHomeGuestTotal(
+      dashboardBookingsToday
     );
 
   const dashboardArrivalsNextSevenDays =
@@ -1721,13 +1717,8 @@ export default function Dashboard() {
     );
 
   const dashboardUpcomingPeriodGuests =
-    dashboardUpcomingPeriod.reduce(
-      (total, booking) =>
-        total +
-        getDashboardHomeGuestCount(
-          booking
-        ),
-      0
+    getDashboardHomeGuestTotal(
+      dashboardUpcomingPeriod
     );
 
   const dashboardHousingNeedsAttention =
@@ -1863,14 +1854,7 @@ export default function Dashboard() {
           (booking) => !arrivals.includes(booking)
         ),
         onSite,
-        guests: onSite.reduce(
-          (total, booking) =>
-            total +
-            getDashboardHomeGuestCount(
-              booking
-            ),
-          0
-        ),
+        guests: getDashboardHomeGuestTotal(onSite),
       };
     }
   );
@@ -3148,10 +3132,7 @@ export default function Dashboard() {
                     {dashboardBookingsToday.length}
                   </strong>
                   <p>
-                    {dashboardGuestsToday} recorded guest
-                    {dashboardGuestsToday === 1
-                      ? ""
-                      : "s"}
+                    {dashboardGuestsToday}
                   </p>
                 </div>
               </article>
@@ -3205,10 +3186,7 @@ export default function Dashboard() {
                     {dashboardUpcomingPeriod.length}
                   </strong>
                   <p>
-                    {dashboardUpcomingPeriodGuests} expected guest
-                    {dashboardUpcomingPeriodGuests === 1
-                      ? ""
-                      : "s"}
+                    {dashboardUpcomingPeriodGuests}
                   </p>
                   <p className="home-dashboard-metric-range">
                     {formatDashboardPeriodRange(
@@ -3327,8 +3305,7 @@ export default function Dashboard() {
 
                                 <span>
                                   <FaUsers />
-                                  {day.guests} recorded guest
-                                  {day.guests === 1 ? "" : "s"}
+                                  {day.guests}
                                 </span>
                               </div>
                             </div>
@@ -3390,8 +3367,8 @@ export default function Dashboard() {
                       {dashboardBookingsToday
                         .slice(0, 5)
                         .map((booking) => {
-                          const guestCount =
-                            getDashboardHomeGuestCount(
+                          const guestLabel =
+                            getDashboardHomeGuestLabel(
                               booking
                             );
 
@@ -3421,13 +3398,7 @@ export default function Dashboard() {
                               </span>
 
                               <span className="home-dashboard-today-guests">
-                                {guestCount > 0
-                                  ? `${guestCount} guest${
-                                      guestCount === 1
-                                        ? ""
-                                        : "s"
-                                    }`
-                                  : "Guests —"}
+                                {guestLabel || "Guests —"}
                               </span>
                             </button>
                           );

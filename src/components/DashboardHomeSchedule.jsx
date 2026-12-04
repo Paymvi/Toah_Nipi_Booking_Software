@@ -2,7 +2,7 @@ import { FaSignInAlt, FaChevronRight } from "react-icons/fa";
 import { getBookingDisplayState } from "../utils/bookingClassification";
 import {
   getDashboardHomeBookingDate,
-  getDashboardHomeGuestCount,
+  getDashboardHomeGuestLabel,
   getDashboardHomeBuildingTags,
   isDashboardHomeSameDay,
 } from "../utils/dashboardHome";
@@ -22,7 +22,7 @@ export function DashboardHomeDate({ date }) {
 export function DashboardHomeScheduleRow({ booking, isArrival, onOpen }) {
   const startDate = getDashboardHomeBookingDate(booking.startDate);
   const endDate = getDashboardHomeBookingDate(booking.endDate);
-  const guestCount = getDashboardHomeGuestCount(booking);
+  const guestLabel = getDashboardHomeGuestLabel(booking);
   const displayState = getBookingDisplayState(booking);
   const buildingTags = getDashboardHomeBuildingTags(booking);
 
@@ -53,9 +53,7 @@ export function DashboardHomeScheduleRow({ booking, isArrival, onOpen }) {
             </>
           )}
           {" · "}
-          {guestCount > 0
-            ? `${guestCount} guest${guestCount === 1 ? "" : "s"}`
-            : "Guest count not recorded"}
+          {guestLabel || "Guest count not recorded"}
           {displayState.key !== "booked"
             ? ` · ${displayState.label}`
             : ""}
