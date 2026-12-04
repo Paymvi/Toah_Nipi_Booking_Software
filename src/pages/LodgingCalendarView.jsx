@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LODGING_CALENDAR_GROUPS } from "../constants/lodgingConstants";
 import {
   describeLodgingAvailability,
@@ -24,6 +24,8 @@ import { monthNames } from "../constants/dashboardConstants";
 import { getBookingOpenProps } from "../utils/bookingOpenProps";
 import { formatDateRange, addDays, getStartOfWeek } from "../utils/dateUtils";
 import { toDateKey, usePropertyToday } from "../utils/propertyToday";
+import { BookingHostSelect } from "../components/HostSelect";
+import { FaExternalLinkAlt, FaTimes } from "react-icons/fa";
 
 
 const calendarViewOptions = [
@@ -267,9 +269,16 @@ export default function LodgingCalendarView({
   goToNextMonth,
   getCalendarEventColor,
   onOpenBooking,
+  onSaveBooking,
+  staffUsers = [],
 }) {
   const [selectedBuilding, setSelectedBuilding] =
     useState("all");
+
+  // Clicking a bar asks: assign host or open booking. Read-only callers (no save) open directly.
+  const [menuBookingId, setMenuBookingId] = useState("");
+  const menuBooking = (datedInquiries || []).find((booking) => booking.id === menuBookingId);
+  const openBarMenu = onSaveBooking ? setMenuBookingId : onOpenBooking;
 
   const [availabilityStartDate, setAvailabilityStartDate] =
     useState("");
@@ -1260,7 +1269,7 @@ export default function LodgingCalendarView({
             getEventColor={getLodgingCalendarEventColor}
             getEventLabel={getLodgingCalendarEventLabel}
             getRoomText={getBookingLodgingDisplayText}
-            onOpenBooking={onOpenBooking}
+            onOpenBooking={openBarMenu}
             isLarge
           />
         )}
@@ -1301,7 +1310,7 @@ export default function LodgingCalendarView({
                             inquiry.status
                           )}`}
                           key={`${inquiry.id}-${day.date.toISOString()}`}
-                          {...getBookingOpenProps(inquiry, onOpenBooking)}
+                          {...getBookingOpenProps(inquiry, openBarMenu)}
                         >
                           <strong>{inquiry.organizationName}</strong>
 
@@ -1575,6 +1584,13 @@ export default function LodgingCalendarView({
                       booking
                     )}
                   </small>
+
+                  {onSaveBooking && (
+                    // Keeps clicks and keys in the dropdown from opening the booking.
+                    <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                      <BookingHostSelect booking={booking} onSaveBooking={onSaveBooking} staffUsers={staffUsers} />
+                    </div>
+                  )}
                 </div>
               )
             )}
@@ -1593,6 +1609,61 @@ export default function LodgingCalendarView({
           </div>
         )}
       </aside>
+
+      {menuBooking && (
+        <CalendarBookingMenu
+          booking={menuBooking}
+          staffUsers={staffUsers}
+          onSaveBooking={onSaveBooking}
+          onOpenBooking={(id) => {
+            setMenuBookingId("");
+            onOpenBooking(id);
+          }}
+          onClose={() => setMenuBookingId("")}
+        />
+      )}
     </section>
+  );
+}
+
+function CalendarBookingMenu({ booking, staffUsers, onSaveBooking, onOpenBooking, onClose }) {
+  useEffect(() => {
+    const closeOnEscape = (event) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
+
+  return (
+    <div className="calendar-booking-menu-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="calendar-booking-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${booking.organizationName}: assign host or open booking`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header>
+          <div>
+            <strong>{booking.organizationName}</strong>
+            <span>{formatDateRange(booking.startDate, booking.endDate)}</span>
+          </div>
+          <button type="button" className="calendar-booking-menu-close" aria-label="Close" onClick={onClose}>
+            <FaTimes aria-hidden="true" />
+          </button>
+        </header>
+
+        <BookingHostSelect booking={booking} onSaveBooking={onSaveBooking} staffUsers={staffUsers} />
+
+        <button
+          type="button"
+          className="primary-dashboard-button"
+          autoFocus
+          onClick={() => onOpenBooking(booking.id)}
+        >
+          <FaExternalLinkAlt aria-hidden="true" />
+          Open booking
+        </button>
+      </div>
+    </div>
   );
 }

@@ -353,3 +353,56 @@
     flex-basis: 2.5rem;
   }
 }
+
+/* Menu shown when a calendar bar is clicked: assign host or open booking */
+.calendar-booking-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: var(--n-scrim, rgba(15, 23, 42, 0.38));
+}
+
+.calendar-booking-menu {
+  display: grid;
+  gap: 0.875rem;
+  width: min(22rem, 100%);
+  padding: 1.125rem;
+  border: 1px solid var(--n-line-2, #e1e5ec);
+  border-radius: 0.875rem;
+  background: var(--n-raised, #ffffff);
+  box-shadow: 0 1.125rem 2.375rem var(--n-shadow-3, rgba(28, 35, 52, 0.18));
+  color: var(--n-text, #2f3240);
+}
+
+.calendar-booking-menu header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calendar-booking-menu header div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.calendar-booking-menu header span {
+  color: var(--n-text-3, #7b8290);
+  font-size: 0.88rem;
+}
+
+.calendar-booking-menu-close {
+  border: 0;
+  background: transparent;
+  color: var(--n-text-3, #7b8290);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.calendar-booking-menu .primary-dashboard-button {
+  justify-content: center;
+}
