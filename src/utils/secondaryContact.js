@@ -48,3 +48,12 @@ export function formatSecondaryContactPhone(value) {
 
   return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
+
+/* Personal Retreat bookings call the secondary contact an emergency contact. */
+export function isPersonalRetreatType(retreatType) {
+  return /^personal retreat/i.test(String(retreatType ?? "").trim());
+}
+
+export function getSecondaryContactLabel(retreatType) {
+  return isPersonalRetreatType(retreatType) ? "Emergency Contact" : "Secondary Contact";
+}

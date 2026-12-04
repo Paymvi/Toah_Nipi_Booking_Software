@@ -76,6 +76,7 @@ import AllergyListField from "../components/AllergyListField";
 import ActivityListField from "../components/ActivityListField";
 import FacilityListField from "../components/FacilityListField";
 import LodgingLinensFields from "../components/LodgingLinensFields";
+import { getSecondaryContactLabel, isPersonalRetreatType } from "../utils/secondaryContact";
 
 
 
@@ -2333,6 +2334,20 @@ export default function CreateBooking({
 
 
             <div className="rental-section-body">
+              <label className="rental-personal-retreat-toggle">
+                <input
+                  type="checkbox"
+                  checked={isPersonalRetreatType(formData.retreatType)}
+                  onChange={(event) =>
+                    setFormData((current) => ({
+                      ...current,
+                      retreatType: event.target.checked ? "Personal Retreat" : "",
+                    }))
+                  }
+                />
+                <span>Personal Retreat</span>
+              </label>
+
               <div className="rental-field-grid">
 
                 <label className="rental-field rental-field-full">
@@ -2519,11 +2534,11 @@ export default function CreateBooking({
               </div>
 
               <div className="rental-subsection">
-                <h3>Secondary Contact (Optional)</h3>
+                <h3>{getSecondaryContactLabel(formData.retreatType)} (Optional)</h3>
 
                 <div className="rental-field-grid">
                   <label className="rental-field rental-field-full">
-                    <span>Secondary Contact Name</span>
+                    <span>{getSecondaryContactLabel(formData.retreatType)} Name</span>
 
                     <input
                       type="text"
@@ -2536,7 +2551,7 @@ export default function CreateBooking({
                   </label>
 
                   <label className="rental-field">
-                    <span>Secondary Contact Phone</span>
+                    <span>{getSecondaryContactLabel(formData.retreatType)} Phone</span>
 
                     <input
                       type="tel"
@@ -2552,7 +2567,7 @@ export default function CreateBooking({
                   </label>
 
                   <label className="rental-field">
-                    <span>Secondary Contact Email</span>
+                    <span>{getSecondaryContactLabel(formData.retreatType)} Email</span>
 
                     <input
                       type="email"

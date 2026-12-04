@@ -6,7 +6,7 @@ import {
   PORTAL_BASE_URL_MISSING_MESSAGE,
 } from "../../utils/portalRules";
 import { formatMealTime as formatBookingOverviewTime } from "../../utils/mealPlan";
-import { getSecondaryContact } from "../../utils/secondaryContact";
+import { getSecondaryContact, getSecondaryContactLabel } from "../../utils/secondaryContact";
 import {
   getBookingOverviewNights,
   getBookingOverviewMailingAddress,
@@ -118,7 +118,7 @@ export function BookingOverviewSummary({ booking, dateSettings }) {
         <div className="booking-compact-summary-item booking-compact-summary-contact">
           <small>
             <FaUser aria-hidden="true" />
-            Secondary Contact
+            {getSecondaryContactLabel(booking.retreatType)}
           </small>
 
           {secondaryContact.secondaryContactName && (

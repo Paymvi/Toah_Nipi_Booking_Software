@@ -33,7 +33,11 @@ import {
 import { getBookingClassificationOptions } from "../../utils/bookingClassification";
 import { getMealTotals } from "../../utils/dateUtils";
 import { isHousingAuthoritative } from "../../utils/masterImportMerge";
-import { formatSecondaryContactPhone } from "../../utils/secondaryContact";
+import {
+  formatSecondaryContactPhone,
+  getSecondaryContactLabel,
+  isPersonalRetreatType,
+} from "../../utils/secondaryContact";
 import {
   applyAllergyChange,
   applyLodgingChange,
@@ -178,6 +182,17 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
             <SectionHeader icon={FaUsers} title="Guest Group" />
 
             <div className="rental-section-body">
+              <label className="rental-personal-retreat-toggle">
+                <input
+                  type="checkbox"
+                  checked={isPersonalRetreatType(formData.retreatType)}
+                  onChange={(event) =>
+                    updateValues({ retreatType: event.target.checked ? "Personal Retreat" : "" })
+                  }
+                />
+                <span>Personal Retreat</span>
+              </label>
+
               <div className="rental-field-grid">
                 <Field label="Guest Group Name" full>
                   <input
@@ -276,10 +291,10 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
               </div>
 
               <div className="rental-subsection">
-                <h3>Secondary Contact (Optional)</h3>
+                <h3>{getSecondaryContactLabel(formData.retreatType)} (Optional)</h3>
 
                 <div className="rental-field-grid">
-                  <Field label="Secondary Contact Name" full>
+                  <Field label={`${getSecondaryContactLabel(formData.retreatType)} Name`} full>
                     <input
                       type="text"
                       name="secondaryContactName"
@@ -290,7 +305,7 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
                     />
                   </Field>
 
-                  <Field label="Secondary Contact Phone">
+                  <Field label={`${getSecondaryContactLabel(formData.retreatType)} Phone`}>
                     <input
                       type="tel"
                       name="secondaryContactPhone"
@@ -308,7 +323,7 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
                     />
                   </Field>
 
-                  <Field label="Secondary Contact Email">
+                  <Field label={`${getSecondaryContactLabel(formData.retreatType)} Email`}>
                     <input
                       type="email"
                       name="secondaryContactEmail"
