@@ -1,0 +1,59 @@
+/* Host pill: amber when a host is set, dashed when not, so it is easy to spot. */
+.host-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  justify-self: start;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border: 1px dashed var(--n-line-3, #cfd4dc);
+  border-radius: 999px;
+  background: var(--n-surface, #ffffff);
+  color: var(--n-text-3, #7b8290);
+  font-size: 0.88rem;
+}
+
+.host-select.has-host {
+  border: 1px solid var(--n-amber-line, #f0c766);
+  background: var(--n-amber-bg, #fff5df);
+  color: var(--n-amber-text, #9a6f08);
+}
+
+.host-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+}
+
+.host-select select {
+  min-width: 0;
+  max-width: 14rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--n-text, #252936);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.host-select select:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.booking-profile-header-title .host-select {
+  margin-top: 0.5rem;
+}
+
+.lodging-calendar-agenda-card .host-select {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+}

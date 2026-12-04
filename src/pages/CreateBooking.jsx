@@ -76,6 +76,8 @@ import AllergyListField from "../components/AllergyListField";
 import ActivityListField from "../components/ActivityListField";
 import FacilityListField from "../components/FacilityListField";
 import LodgingLinensFields from "../components/LodgingLinensFields";
+import HostSelect from "../components/HostSelect";
+import { getBookingHost, withBookingHost } from "../utils/bookingHost";
 import { getSecondaryContactLabel, isPersonalRetreatType } from "../utils/secondaryContact";
 
 
@@ -1595,6 +1597,9 @@ export default function CreateBooking({
 
   const [startingFormState] = useState(() => JSON.stringify(formData));
 
+  // Kept out of formData so it is not copied into rentalFormDetails; it lives in the assignments.
+  const [hostName, setHostName] = useState(() => getBookingHost(existingBooking));
+
   /*
     A new booking keeps one id until it saves (INT-01), so pressing Save
     again after a lost response hits the existing row instead of adding a
@@ -1840,6 +1845,9 @@ export default function CreateBooking({
           "Staff Booking",
 
         submittedAt,
+
+        programLogisticsAssignments:
+          withBookingHost(existingBooking, hostName),
 
         organizationName:
           formData.organizationName.trim(),
@@ -2334,6 +2342,8 @@ export default function CreateBooking({
 
 
             <div className="rental-section-body">
+              <HostSelect value={hostName} staffUsers={staffUsers} onChange={setHostName} />
+
               <label className="rental-personal-retreat-toggle">
                 <input
                   type="checkbox"

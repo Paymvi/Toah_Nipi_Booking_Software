@@ -23,6 +23,7 @@ import {
 import BookingDateSettingsModal from "./BookingDateSettingsModal";
 import BookingOverview from "./BookingOverview";
 import BookingDetailsEditForm from "./BookingDetailsEditForm";
+import { BookingHostSelect } from "../HostSelect";
 
 export default function BookingDetailView({
   booking,
@@ -129,6 +130,7 @@ The booking is kept and can be reinstated later.`;
         <div className="booking-profile-header-title">
           {!isCompactOverview && <p>Booking Profile</p>}
           <h2>{booking.organizationName}</h2>
+          <BookingHostSelect booking={booking} onSaveBooking={onSaveBooking} staffUsers={staffUsers} />
         </div>
 
         <div className="booking-profile-header-actions">

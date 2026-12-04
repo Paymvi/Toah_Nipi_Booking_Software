@@ -2898,6 +2898,8 @@ export default function Dashboard() {
               goToNextMonth={goToNextMonth}
               getCalendarEventColor={getCalendarEventColor}
               onOpenBooking={openCalendarBooking}
+              onSaveBooking={isViewOnlyAccount ? undefined : saveBookingEdits}
+              staffUsers={staffUsers}
             />
           </section>
         )}
