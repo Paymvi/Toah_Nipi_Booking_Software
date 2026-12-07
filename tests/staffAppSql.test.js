@@ -41,7 +41,8 @@ test("every staff_app function a signed-in user may call checks access first", (
   }
   for (const name of ["staff_app_admin_list", "staff_app_admin_set_access"]) {
     const body = sql.slice(sql.indexOf(`create or replace function public.${name}(`));
-    assert.match(body.slice(0, 900), /if not public\.is_staff_admin\(\) then\s+raise exception/);
+    // coalesce(..., false): a bare `if not public.is_staff_admin()` does not raise when the helper returns NULL.
+    assert.match(body.slice(0, 900), /if not coalesce\(public\.is_staff_admin\(\), false\) then\s+raise exception/);
   }
   assert.match(sql, /revoke all on function public\.staff_app_project\(public\.bookings, boolean, text, integer\) from public, anon, authenticated/);
 });
