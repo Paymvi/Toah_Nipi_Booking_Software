@@ -325,6 +325,16 @@ Restrict access to the Apps Script project and the Drive backup folders to the a
 
 ---
 
+## Database History (Dev Mode)
+
+With Dev Mode on, **Database History** in the sidebar loads the scheduled backups from Google Drive and lists what changed in bookings between each backup and the one before it. It is read-only. The person clicks **Load from Google Drive**, signs in with Google, and the app reads the folders with that person's own Drive access, so **Drive folder sharing decides who can read the backups**. Dev Mode only hides the page. Backup files can also be picked by hand with no setup.
+
+Loading from Drive needs a one-time setup: a Google Cloud project with the Google Drive API on, an OAuth consent screen (test users added if it's a personal Gmail in Testing), a **Web application** OAuth client whose JavaScript origins include the staff app's address, and two build variables: `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_DRIVE_BACKUP_FOLDER_IDS` (the Daily, Weekly and Monthly folder IDs, comma-separated). Neither is a secret. The full walkthrough is kept locally in `docs/database-history/SETUP.md`, not in the repo.
+
+Only files named `toah-nipi-backup-YYYY-MM-DDTHH-mm-ssZ.json` are read, each name once (a weekly or monthly checkpoint is a copy of a daily file), and each must pass the same checks as the Restore screen. Only bookings are compared, because the daily backups contain nothing else. Pick a short period first: every backup in the period is downloaded.
+
+---
+
 ## What backups cover
 
 The custom JSON backups are **not** a complete backup of the Supabase project.

@@ -110,6 +110,7 @@ function AppRoutes() {
           />
 
           <Route path="/drafts" element={<Dashboard />} />
+          <Route path="/database-history" element={<Dashboard />} />
 
 
 

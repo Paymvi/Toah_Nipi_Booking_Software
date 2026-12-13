@@ -1,0 +1,92 @@
+/* =========================================================
+   DATABASE HISTORY (Dev Mode). Header reuses the Hosting page
+   classes; colours are Night tokens with Light fallbacks.
+========================================================= */
+
+/* .hosting-sheet has no padding of its own (Hosting fills it with a table). */
+.database-history-page .hosting-sheet {
+  padding: 0.5rem 1.25rem;
+}
+
+/* Matches the Hosting page's inputs. */
+.database-history-page .hosting-header-actions select {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--n-line-3, #c8cfe0);
+  border-radius: 0.4rem;
+  background: var(--n-surface, #ffffff);
+  color: var(--n-text, #2f3442);
+  font: inherit;
+}
+
+.database-history-list,
+.database-history-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.database-history-step {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--n-line-3, #e3e6ee);
+}
+
+.database-history-step h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.database-history-changes li {
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.database-history-changes details {
+  margin: 0.25rem 0 0 1rem;
+  color: var(--n-text-2, #4a5263);
+}
+
+.database-history-changes table {
+  margin-top: 0.3rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.database-history-changes th,
+.database-history-changes td {
+  padding: 0.2rem 0.6rem 0.2rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.database-history-badge {
+  display: inline-block;
+  min-width: 5.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  background: var(--n-surface-2, #eef0f5);
+  color: var(--n-text-2, #4a5263);
+}
+
+.database-history-badge.is-added,
+.database-history-badge.is-reinstated {
+  background: var(--n-green-bg, #dff3e6);
+  color: var(--n-green-text, #1d6b3a);
+}
+
+.database-history-badge.is-removed,
+.database-history-badge.is-cancelled {
+  background: var(--n-red-bg, #fbe3e3);
+  color: var(--n-red-text, #9b2c2c);
+}
+
+.database-history-skipped {
+  margin-bottom: 0.75rem;
+  color: var(--n-red-text, #9b2c2c);
+}
+
+.database-history-skipped ul {
+  margin: 0.3rem 0 0;
+}

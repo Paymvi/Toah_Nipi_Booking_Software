@@ -25,6 +25,7 @@ import {
   FaConciergeBell,
   FaShieldAlt,
   FaRegEdit,
+  FaHistory,
 } from "react-icons/fa";
 
 import { supabase } from "../lib/supabaseClient";
@@ -127,6 +128,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import ContactsView from "./ContactsView";
 import CreateBooking from "./CreateBooking";
 import DraftBookingsView from "./DraftBookingsView";
+import DatabaseHistoryView from "./DatabaseHistoryView";
 import GuestInquiriesView from "./GuestInquiriesView";
 import HostingDetailView from "./HostingDetailView";
 import HostingView from "./HostingView";
@@ -157,6 +159,7 @@ const ROUTES = {
 
   Reports: "/reports",
   Backup: "/backup",
+  "Database History": "/database-history",
 
   "User Admin": "/user-admin",
   Jobs: "/jobs",
@@ -2571,6 +2574,10 @@ export default function Dashboard() {
         view: "Backup",
         icon: FaShieldAlt,
       },
+      // Developers only: shown while Dev Mode is on.
+      ...(isDevMode
+        ? [{ label: "Database History", view: "Database History", icon: FaHistory }]
+        : []),
     ],
   },
   ];
@@ -3139,6 +3146,15 @@ export default function Dashboard() {
             }}
           />
 
+        ) : activeView === "Database History" ? (
+          isDevMode ? (
+            <DatabaseHistoryView />
+          ) : (
+            <section className="dashboard-card empty-state">
+              <strong>Database History needs Dev Mode</strong>
+              <p>Turn on Dev Mode in the top bar to open this page.</p>
+            </section>
+          )
         ) : activeView === "Portal View" ? (
           <PortalAdminView
             inquiryBookings={inquiryBookings}
