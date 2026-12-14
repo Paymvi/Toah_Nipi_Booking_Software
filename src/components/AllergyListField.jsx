@@ -1,9 +1,35 @@
+import { useState } from "react";
 import { allergyOptionGroups } from "../constants/bookingFormOptions";
+import { getFilledAllergies, parseAllergyText } from "../utils/allergyText";
 
 const EMPTY_ALLERGY = { name: "", count: "" };
 
 // Allergy rows (# guests + restriction), shared by the Create Booking and Edit forms.
 export default function AllergyListField({ allergies, onChange, children }) {
+  const [pastedText, setPastedText] = useState("");
+  const [fillMessage, setFillMessage] = useState("");
+
+  // Pasted rows go after the filled rows; a name already listed is skipped.
+  const fillFromText = () => {
+    const filled = getFilledAllergies(allergies);
+    const listed = new Set(filled.map((allergy) => allergy.name));
+    const parsed = parseAllergyText(pastedText).filter((row) => !listed.has(row.name));
+    if (parsed.length === 0) {
+      setFillMessage("Nothing new to add.");
+      return;
+    }
+
+    onChange([...filled, ...parsed.map(({ name, count }) => ({ name, count }))]);
+    setPastedText("");
+    const unmatched = parsed.filter((row) => !row.matched).length;
+    setFillMessage(
+      `Added ${parsed.length} row${parsed.length === 1 ? "" : "s"}.` +
+        (unmatched
+          ? ` ${unmatched} not recognised: shown as "Existing value", pick the right option.`
+          : " Check them before saving.")
+    );
+  };
+
   const changeAllergy = (index, field, value) =>
     onChange(
       allergies.map((allergy, allergyIndex) =>
@@ -19,6 +45,25 @@ export default function AllergyListField({ allergies, onChange, children }) {
   return (
     <div className="rental-field rental-allergies-field">
       <span>Allergies / Dietary Restrictions</span>
+
+      <div className="rental-allergy-paste">
+        <textarea
+          rows="2"
+          value={pastedText}
+          onChange={(event) => setPastedText(event.target.value)}
+          aria-label="Paste allergy text"
+          placeholder={'Paste allergy text, e.g. "2 nut, 1 GF, 3 vegetarian"'}
+        />
+        <button
+          type="button"
+          className="rental-allergy-add-below"
+          onClick={fillFromText}
+          disabled={!pastedText.trim()}
+        >
+          Fill list from text
+        </button>
+        {fillMessage && <small className="rental-controlled-field-help">{fillMessage}</small>}
+      </div>
 
       <div className="rental-allergy-headings">
         <span># Guests</span>
