@@ -68,7 +68,10 @@ export async function requestPortalItemChanges(client, item, note = "") {
       .eq("status", "needsReview")
       .select("id");
 
-  let { data, error } = await attempt(trimmedNote ? { ...changes, staff_review_note: trimmedNote } : changes);
+  // Guests see the note, so an earlier one is cleared when there is no new one.
+  let { data, error } = await attempt(
+    trimmedNote || item.staffReviewNote ? { ...changes, staff_review_note: trimmedNote || null } : changes
+  );
   let noteSaved = Boolean(trimmedNote);
 
   if (error && trimmedNote && isMissingRelationOrColumn(error)) {
@@ -87,7 +90,11 @@ export async function reopenPortalItem(client, item) {
   const status = getReopenedPortalItemStatus(item);
   const { data, error } = await client
     .from("portal_checklist_items")
-    .update({ status, last_changed_at: new Date().toISOString() })
+    .update({
+      status,
+      last_changed_at: new Date().toISOString(),
+      ...(item.staffReviewNote && { staff_review_note: null }),
+    })
     .eq("id", item.id)
     .eq("status", "completed")
     .select("id");

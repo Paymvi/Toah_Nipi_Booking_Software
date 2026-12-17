@@ -102,7 +102,8 @@ They are the security boundary for guests. Each must look up the booking from th
 
 Where their definitions live:
 
-- `get_portal_record`, with signing fields added, is in [supabase/migrations/20261107000100_portal_signing.sql](../supabase/migrations/20261107000100_portal_signing.sql).
+- `get_portal_record` is in [supabase/migrations/20261217000200_portal_staff_note.sql](../supabase/migrations/20261217000200_portal_staff_note.sql). It includes the staff note on a task sent back to the guest, so staff should write those notes for the guest to read.
+- `portal_get_booking_reference` and the two `checklist_item_response` functions are in [supabase/migrations/20261217000100_portal_linen_task.sql](../supabase/migrations/20261217000100_portal_linen_task.sql).
 - A read-only copy of the live definitions of all of them, taken on 2026-11-07, is in [audit/ONLINE_SIGNATURE_LIVE_SCHEMA_2026-11-07.sql](audit/ONLINE_SIGNATURE_LIVE_SCHEMA_2026-11-07.sql).
 
 The `portal-sign` and `portal-email` Edge Functions check the portal token, a cron secret, a webhook signature or a staff session themselves, so their gateway JWT check is off in [supabase/config.toml](../supabase/config.toml).

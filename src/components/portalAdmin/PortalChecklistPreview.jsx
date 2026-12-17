@@ -10,6 +10,7 @@ import {
 const PORTAL_TEXT_RESPONSE_ITEM_IDS = new Set([
   "food-allergy-information",
   "guest-count",
+  "linen-set-list",
 ]);
 
 /* =========================================================
@@ -550,7 +551,10 @@ export default function PortalChecklistPreview({
                         : item.itemId ===
                             "food-allergy-information"
                           ? "Food allergy information"
-                          : "Checklist response"}
+                          : item.itemId ===
+                              "linen-set-list"
+                            ? "Linen set list"
+                            : "Checklist response"}
                     </strong>
                   </div>
 

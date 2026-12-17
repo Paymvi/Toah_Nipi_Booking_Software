@@ -87,6 +87,13 @@ const PORTAL_TASK_OPTIONS = [
     actionLabel: "Submit",
     defaultRequired: true,
   },
+  {
+    id: "linen-set-list",
+    title: "Confirm linen set list",
+    guestAction: "mark_ready",
+    actionLabel: "Submit",
+    defaultRequired: true,
+  },
 ];
 
 /* =========================================================

@@ -76,7 +76,13 @@ with checks(sort, migration, label, present) as (
 
   (17, '20261204000100_booking_drafts', 'table booking_drafts', to_regclass('public.booking_drafts') is not null),
   (17, '20261204000100_booking_drafts', 'function complete_booking_draft',
-     to_regprocedure('public.complete_booking_draft(text,timestamptz,jsonb)') is not null)
+     to_regprocedure('public.complete_booking_draft(text,timestamptz,jsonb)') is not null),
+
+  (18, '20261217000100_portal_linen_task', 'guests can answer the linen set list task',
+     coalesce(pg_get_functiondef(to_regprocedure('public.portal_submit_checklist_item_response(text,text,text)')) ilike '%linen-set-list%', false)),
+
+  (19, '20261217000200_portal_staff_note', 'guests see the note on a task sent back',
+     coalesce(pg_get_functiondef(to_regprocedure('public.get_portal_record(text)')) ilike '%staffNote%', false))
 )
 select
   migration,

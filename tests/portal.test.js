@@ -162,6 +162,14 @@ test("reopen returns a confirmed task to review", async () => {
   assert.equal(client.tables.portal_checklist_items[0].status, "needsReview");
 });
 
+test("an earlier staff note is cleared when a task goes back without a new one", async () => {
+  const note = { staff_review_note: "Old note" };
+  const client = fakePortal({ items: [{ id: 1, status: "needsReview", ...note }, { id: 2, status: "completed", ...note }] });
+  await requestPortalItemChanges(client, { id: 1, status: "needsReview", staffReviewNote: "Old note" });
+  await reopenPortalItem(client, { id: 2, status: "completed", guestAction: "mark_ready", staffReviewNote: "Old note" });
+  assert.deepEqual(client.tables.portal_checklist_items.map((row) => [row.status, row.staff_review_note]), [["waitingOnGuest", null], ["waitingOnGuest", null]]);
+});
+
 test("removing a task with a guest upload keeps the file and its record, hidden from the guest", async () => {
   const client = fakePortal({ items: [uploaded] });
   const { message } = await removePortalItem(client, { bookingId: "b1", item: uploaded });
