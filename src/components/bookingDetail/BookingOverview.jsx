@@ -10,7 +10,7 @@ import {
   FaExternalLinkAlt,
 } from "react-icons/fa";
 import { LODGING_BUILDINGS } from "../../constants/lodgingConstants";
-import { getBookingLodgingAssignments } from "../../utils/lodgingUtils";
+import { getBookingLodgingAssignments, getUnassignedGuestCount } from "../../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../../utils/masterImportMerge";
 import { getBookingDisplayState } from "../../utils/bookingClassification";
 import { getLegacyBookingNotes } from "../../utils/legacyBookingNotes";
@@ -728,6 +728,8 @@ const overviewLinenPieces =
   const hasAssignedLodging =
     overviewLodgingAssignments.length > 0;
 
+  const unassignedGuests = getUnassignedGuestCount(booking);
+
   const lodgingTable = (
     <table className="booking-compact-sheet booking-compact-sheet-numeric">
       <thead>
@@ -751,6 +753,13 @@ const overviewLinenPieces =
             </td>
           </tr>
         ))}
+        {unassignedGuests > 0 && (
+          <tr>
+            <th scope="row">Unassigned guests</th>
+            <td>—</td>
+            <td className="booking-compact-sheet-strong">{unassignedGuests}</td>
+          </tr>
+        )}
       </tbody>
     </table>
   );

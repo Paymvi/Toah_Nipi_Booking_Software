@@ -161,6 +161,13 @@ test("Master imports: an estimated spreadsheet count is never shown as recorded"
     rentalFormDetails: { importedGuestCountKind: "recorded" },
   });
   assert.equal(recorded.status, "recorded");
+
+  const partialBreakdown = getGuestCount({
+    sourceType: "Master 2026",
+    attendeeCount: "35",
+    rentalFormDetails: { importedGuestCountKind: "recorded", actualAdultGuests: "20" },
+  });
+  assert.equal(partialBreakdown.value, 35, "the sheet's total, as Overview and Reports show");
 });
 
 test("dietary rows keep wording; only explicit allergy wording is tagged; no total", () => {

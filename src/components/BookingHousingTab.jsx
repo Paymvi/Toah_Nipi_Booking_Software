@@ -12,8 +12,10 @@ import {
   getBookingLodgingAssignments,
   getLodgingSaveWarnings,
   getLegacyLodgingText,
+  withHousingGuestCount,
 } from "../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../utils/masterImportMerge";
+import { getGuestCount } from "../utils/mealPlan";
 import {
   FaBed,
   FaCheck,
@@ -438,43 +440,12 @@ export default function BookingHousingTab({
      TOTALS
   ======================================================= */
 
-  const totalAssigned = useMemo(() => {
-    return housingRows.reduce(
-      (total,row)=>{
-        if(Array.isArray(row.floors)){
-          return (
-            total +
-            getFloorTotal(
-              row,
-              housingValues
-            )
-          );
-        }
-        if(Array.isArray(row.rooms)){
-          return (
-            total +
-            getRoomTotal(
-              {
-                rooms: row.rooms
-              },
-              housingValues
-            )
-          );
-        }
-        const value =
-          Number(
-            housingValues[row.field] || 0
-          );
-        return (
-          total +
-          (Number.isFinite(value)
-            ? value
-            : 0)
-        );
-      },
+  // row.field holds the room sum, or the building total when no rooms are given.
+  const totalAssigned = housingRows.reduce(
+    (total, row) =>
+      total + (Number(housingValues[row.field]) || 0),
     0
-    );
-    },[housingValues]);
+  );
   const unknownAssignmentCount =
     useMemo(() => {
       return housingRows.filter(
@@ -502,28 +473,6 @@ export default function BookingHousingTab({
       housingValues,
       knownUsage,
     ]);
-  const bookingGuestCount = useMemo(() => {
-    const value =
-      Number(
-        booking?.attendeeCount ||
-        booking?.groupSize ||
-        booking?.persons ||
-        0
-      );
-    return Number.isFinite(value)
-      ? value
-      : 0;
-  }, [booking]);
-  const unassignedGuests =
-    bookingGuestCount <= 0
-      ? "—"
-      : unknownAssignmentCount > 0
-        ? "Unknown"
-        : Math.max(
-            bookingGuestCount -
-              totalAssigned,
-            0
-          );
 
   /* =======================================================
      EDITING
@@ -870,7 +819,7 @@ export default function BookingHousingTab({
           ? ""
           : linenSets,
     };
-    return recordStaffEdits(
+    const housingRecord = recordStaffEdits(
       booking,
       {
         ...booking,
@@ -884,9 +833,16 @@ export default function BookingHousingTab({
       [],
       { forceKeys: ["lodging", "linenSets"] }
     );
+    return withHousingGuestCount(booking, housingRecord);
   };
 
   const shownRecord = isEditing ? buildHousingRecord() : booking;
+  // While editing, this is the count the save would store.
+  const bookingGuestCount = getGuestCount(shownRecord).value ?? 0;
+  const unassignedGuests =
+    unknownAssignmentCount > 0
+      ? "Unknown"
+      : Math.max(bookingGuestCount - totalAssigned, 0);
   const lodgingConflicts = findLodgingConflicts(shownRecord, occupancyRecords);
   const capacityOverflows = findCapacityOverflows(shownRecord, occupancyRecords);
 

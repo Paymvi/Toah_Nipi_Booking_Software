@@ -4,6 +4,7 @@ import {
   getDashboardHomeBookingDate,
   getDashboardHomeGuestLabel,
   getDashboardHomeBuildingTags,
+  getDashboardHomeUnassignedLabel,
   isDashboardHomeSameDay,
 } from "../utils/dashboardHome";
 
@@ -23,6 +24,7 @@ export function DashboardHomeScheduleRow({ booking, isArrival, onOpen }) {
   const startDate = getDashboardHomeBookingDate(booking.startDate);
   const endDate = getDashboardHomeBookingDate(booking.endDate);
   const guestLabel = getDashboardHomeGuestLabel(booking);
+  const unassignedLabel = getDashboardHomeUnassignedLabel(booking);
   const displayState = getBookingDisplayState(booking);
   const buildingTags = getDashboardHomeBuildingTags(booking);
 
@@ -54,6 +56,7 @@ export function DashboardHomeScheduleRow({ booking, isArrival, onOpen }) {
           )}
           {" · "}
           {guestLabel || "Guest count not recorded"}
+          {unassignedLabel && ` · ${unassignedLabel}`}
           {displayState.key !== "booked"
             ? ` · ${displayState.label}`
             : ""}

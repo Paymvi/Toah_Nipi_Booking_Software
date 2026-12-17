@@ -69,3 +69,6 @@ public_schema*.sql
 
 # Database History Google setup walkthrough: kept locally, not in the public repo
 /docs/database-history/
+
+# Housing and guest count notes: kept locally, not in the public repo
+/docs/HOUSING_GUEST_COUNT.md

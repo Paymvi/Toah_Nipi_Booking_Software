@@ -5,9 +5,10 @@ import {
   getLodgingBuildingRooms,
   getLodgingCapacityLimit,
 } from "../constants/lodgingConstants.js";
-import { getBookingDetails } from "./bookingFields.js";
-import { countsForLodgingOccupancy, isHostRecord } from "./bookingClassification.js";
+import { getBookingDetails, mirrorTopLevelIntoDetails, recordStaffEdits } from "./bookingFields.js";
+import { countsForLodgingOccupancy, isHostRecord, isMasterRecord } from "./bookingClassification.js";
 import { isHousingAuthoritative } from "./masterImportMerge.js";
+import { getGuestCount, parseWholeCount } from "./mealPlan.js";
 
 /*
   Shared lodging logic (AUDIT-005, AUDIT-007, AUDIT-031, AUDIT-037).
@@ -215,6 +216,58 @@ export function getBookingLodgingAssignments(booking) {
     (entry) => !known.has(entry.buildingId)
   );
   return [...structured, ...fromText];
+}
+
+function getAssignedGuestTotal(assignments) {
+  return assignments.reduce((sum, entry) => sum + (entry.count || 0), 0);
+}
+
+/*
+  Guests on a partly housed booking who have no building yet. 0 when that is
+  unknown (no guest count, or a building used without a count) or when no
+  lodging is assigned at all, which screens already say in words.
+*/
+export function getUnassignedGuestCount(booking) {
+  const assignments = getBookingLodgingAssignments(booking);
+  if (!assignments.length || assignments.some((entry) => !entry.count)) return 0;
+  return Math.max((getGuestCount(booking).value ?? 0) - getAssignedGuestTotal(assignments), 0);
+}
+
+/*
+  Carries a Housing tab save into the guest count every other screen reads.
+
+  The count rises whenever more guests are housed than it says. It falls only
+  when it matched housing before this save; otherwise fewer housed guests just
+  means some are not assigned yet. Housing doesn't record ages, so the
+  difference goes to adults and recorded children are kept.
+*/
+export function withHousingGuestCount(booking, housingRecord) {
+  const assignments = getBookingLodgingAssignments(housingRecord);
+  const housed = getAssignedGuestTotal(assignments);
+  const current = getGuestCount(booking).value ?? 0;
+  if (!housed || (housed === current && housed === parseWholeCount(booking.attendeeCount))) return housingRecord;
+
+  const matchedBefore = current === getAssignedGuestTotal(getBookingLodgingAssignments(booking));
+  const hasUnknownCount = assignments.some((entry) => !entry.count);
+  if (housed < current && (!matchedBefore || hasUnknownCount)) return housingRecord;
+
+  const details = getBookingDetails(housingRecord);
+  const counted = { ...housingRecord, attendeeCount: String(housed), groupSize: String(housed) };
+  const editedKeys = ["attendeeCount"];
+
+  // Hosting records keep one total, with no age breakdown.
+  if (!isHostRecord(booking)) {
+    const children = [details.actualChildrenUnder3, details.actualChildren3to17 || details.actualChildrenGuests]
+      .map((value) => parseWholeCount(value || 0));
+    const adults = housed - children[0] - children[1];
+    // Unreadable or too many children: staff have to correct the breakdown themselves.
+    if (children.includes(null) || adults < 0) return housingRecord;
+    counted.rentalFormDetails = { ...details, actualAdultGuests: String(adults) };
+    editedKeys.push("actualAdultGuests");
+  }
+
+  const recorded = recordStaffEdits(booking, counted, [], { forceKeys: editedKeys });
+  return isMasterRecord(booking) ? mirrorTopLevelIntoDetails(recorded, ["attendeeCount"]) : recorded;
 }
 
 export function getBookingCalendarGroups(booking) {

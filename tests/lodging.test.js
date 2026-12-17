@@ -12,7 +12,11 @@ import {
   getBookingCalendarGroups,
   getBookingLodgingAssignments,
   getLodgingNights,
+  getUnassignedGuestCount,
+  withHousingGuestCount,
 } from "../src/utils/lodgingUtils.js";
+import { getGuestCount } from "../src/utils/mealPlan.js";
+import { getGuestInfo } from "../src/utils/reportMetrics.js";
 import { LODGING_BUILDINGS } from "../src/constants/lodgingConstants.js";
 
 const groupOf = (summary, id) => summary.find((group) => group.id === id);
@@ -219,4 +223,69 @@ test("at capacity, no capacity, unknown counts, cancelled records and checkout d
   assert.deepEqual(findCapacityOverflows(mine, [stay("e", "Gone", { lodgingBethel: "40" }, { status: "Cancelled" })]), []);
   // Checkout day holds no night.
   assert.deepEqual(findCapacityOverflows(mine, [stay("f", "Next", { lodgingBethel: "40" }, { startDate: "2027-06-03", endDate: "2027-06-05" })]), []);
+});
+
+// Saves Housing with these counts, as the Housing tab does.
+const saveHousing = (booking, lodging) =>
+  withHousingGuestCount(booking, {
+    ...booking,
+    rentalFormDetails: { ...booking.rentalFormDetails, housingSavedAt: "2026-12-17", housingUsage: {}, ...lodging },
+  });
+
+test("housing more guests than recorded raises the guest count everywhere", () => {
+  const booking = { sourceType: "Staff Booking", attendeeCount: "4", rentalFormDetails: { actualAdultGuests: "4" } };
+  const saved = saveHousing(booking, { lodgingBethel: "6", lodgingDothan: "4" });
+  assert.equal(saved.attendeeCount, "10");
+  assert.equal(saved.groupSize, "10");
+  assert.equal(saved.rentalFormDetails.actualAdultGuests, "10");
+  assert.equal(getGuestCount(saved).value, 10);
+  assert.equal(getGuestInfo(saved).value, 10);
+  assert.ok(saved.rentalFormDetails.staffEditedFields.attendeeCount, "a re-import must not undo it");
+
+  // A total left behind by an older edit is repaired too.
+  assert.equal(saveHousing({ ...saved, attendeeCount: "4" }, {}).attendeeCount, "10");
+
+  // It matched housing, so it also follows housing back down.
+  assert.equal(getGuestCount(saveHousing(saved, { lodgingBethel: "5" })).value, 9);
+  // A building with an unknown count could hold the rest.
+  assert.equal(saveHousing(saved, { lodgingBethel: "", housingUsage: { lodgingBethel: true } }).attendeeCount, "10");
+  assert.equal(saveHousing(saved, { lodgingBethel: "", lodgingDothan: "" }).attendeeCount, "10");
+});
+
+test("partly assigned housing never lowers the guest count", () => {
+  const booking = { attendeeCount: "40", rentalFormDetails: { approxTotalGuests: "40" } };
+  const saved = saveHousing(booking, { lodgingBethel: "10" });
+  assert.equal(saved.attendeeCount, "40");
+  assert.equal("actualAdultGuests" in saved.rentalFormDetails, false);
+
+  assert.equal(getUnassignedGuestCount(saved), 30);
+  assert.equal(getUnassignedGuestCount(booking), 0, "nothing assigned is said in words");
+  assert.equal(getUnassignedGuestCount(saveHousing(booking, { lodgingBethel: "10", housingUsage: { lodgingDothan: true } })), 0);
+});
+
+test("recorded children are kept when housing changes the guest count", () => {
+  const booking = {
+    attendeeCount: "7",
+    rentalFormDetails: { actualAdultGuests: "4", actualChildrenUnder3: "1", actualChildren3to17: "2" },
+  };
+  const saved = saveHousing(booking, { lodgingBethel: "10" });
+  assert.equal(saved.rentalFormDetails.actualAdultGuests, "7");
+  assert.equal(getGuestCount(saved).value, 10);
+  // Fewer housed than children recorded: left for staff to correct.
+  assert.equal(saveHousing(saved, { lodgingBethel: "2" }).attendeeCount, "10");
+});
+
+test("housing updates imported and hosting guest counts", () => {
+  const master = {
+    sourceType: "Master 2027",
+    attendeeCount: "8",
+    rentalFormDetails: { importedGuestCountKind: "estimated", approxTotalGuests: "8" },
+  };
+  const saved = saveHousing(master, { lodgingBethel: "10" });
+  assert.equal(getGuestCount(saved).value, 10);
+  assert.equal(saved.rentalFormDetails.approxTotalGuests, "10");
+
+  const host = saveHousing({ organizationName: "HOST: Board", attendeeCount: "2", rentalFormDetails: {} }, { lodgingBethel: "3" });
+  assert.equal(host.attendeeCount, "3");
+  assert.equal("actualAdultGuests" in host.rentalFormDetails, false);
 });

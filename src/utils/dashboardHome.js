@@ -4,6 +4,7 @@ import {
   getBookingLodgingAssignments,
   getBookingLodgingDisplayText,
   getLegacyLodgingText,
+  getUnassignedGuestCount,
 } from "./lodgingUtils";
 import { isHousingAuthoritative } from "./masterImportMerge";
 import { masterImportUnknown } from "./masterImport";
@@ -147,10 +148,17 @@ export function getDashboardHomeGuestTotal(bookings) {
   return `${guests(counted)} + ${estimated} estimated`;
 }
 
+// "30 guests unassigned" for a partly housed group, else "".
+export function getDashboardHomeUnassignedLabel(booking) {
+  const unassigned = getUnassignedGuestCount(booking);
+  return unassigned ? `${guests(unassigned)} unassigned` : "";
+}
+
 // Shared lodging reader: Housing tab values once saved, else imported text.
 export function getDashboardHomeHousingLabel(booking) {
   const text = getBookingLodgingDisplayText(booking);
-  return text === "Unassigned" ? "Housing not assigned" : text;
+  if (text === "Unassigned") return "Housing not assigned";
+  return [text, getDashboardHomeUnassignedLabel(booking)].filter(Boolean).join(" · ");
 }
 
 export function getDashboardHomeBuildingTags(booking) {

@@ -335,10 +335,11 @@ export function getGuestCount(booking) {
   const summaryText = text(booking?.attendeeCount) || text(booking?.persons);
   const summary = parseWholeCount(summaryText);
 
-  let recorded = actual.value;
-  if (recorded === null && master && details.importedGuestCountKind === "recorded" && summary !== null) {
-    recorded = summary;
-  }
+  // A sheet's recorded total beats its age breakdown, which can be partial (same rule as Overview and Reports).
+  const recorded =
+    master && details.importedGuestCountKind === "recorded" && (summary > 0 || (summary === 0 && actual.value === null))
+      ? summary
+      : actual.value;
 
   let estimate = approxBreakdown.value ?? parseWholeCount(details.approxTotalGuests);
   // Without an actual count, the summary column holds the estimate (Create Booking saves actual || estimate).
