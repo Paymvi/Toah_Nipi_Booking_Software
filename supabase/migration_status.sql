@@ -82,7 +82,10 @@ with checks(sort, migration, label, present) as (
      coalesce(pg_get_functiondef(to_regprocedure('public.portal_submit_checklist_item_response(text,text,text)')) ilike '%linen-set-list%', false)),
 
   (19, '20261217000200_portal_staff_note', 'guests see the note on a task sent back',
-     coalesce(pg_get_functiondef(to_regprocedure('public.get_portal_record(text)')) ilike '%staffNote%', false))
+     coalesce(pg_get_functiondef(to_regprocedure('public.get_portal_record(text)')) ilike '%staffNote%', false)),
+
+  (20, '20261217000300_portal_housing_task', 'guests can answer the housing list task',
+     coalesce(pg_get_functiondef(to_regprocedure('public.portal_submit_checklist_item_response(text,text,text)')) ilike '%housing-list%', false))
 )
 select
   migration,

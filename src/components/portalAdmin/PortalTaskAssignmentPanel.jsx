@@ -94,6 +94,13 @@ const PORTAL_TASK_OPTIONS = [
     actionLabel: "Submit",
     defaultRequired: true,
   },
+  {
+    id: "housing-list",
+    title: "Confirm housing list",
+    guestAction: "mark_ready",
+    actionLabel: "Submit",
+    defaultRequired: true,
+  },
 ];
 
 /* =========================================================

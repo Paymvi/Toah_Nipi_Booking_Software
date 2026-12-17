@@ -7,10 +7,12 @@ import {
   openPortalChecklistUpload,
 } from "../../services/portalAdminData";
 
-const PORTAL_TEXT_RESPONSE_ITEM_IDS = new Set([
-  "food-allergy-information",
-  "guest-count",
-  "linen-set-list",
+// Tasks the guest answers in writing, and the heading staff see over the answer.
+const PORTAL_TEXT_RESPONSE_LABELS = new Map([
+  ["food-allergy-information", "Food allergy information"],
+  ["guest-count", "Final guest counts"],
+  ["linen-set-list", "Linen set list"],
+  ["housing-list", "Housing list"],
 ]);
 
 /* =========================================================
@@ -299,7 +301,7 @@ export default function PortalChecklistPreview({
             item.id;
 
           const requiresTextResponse =
-            PORTAL_TEXT_RESPONSE_ITEM_IDS.has(
+            PORTAL_TEXT_RESPONSE_LABELS.has(
               item.itemId
             );
 
@@ -545,16 +547,8 @@ export default function PortalChecklistPreview({
                     </small>
 
                     <strong>
-                      {item.itemId ===
-                      "guest-count"
-                        ? "Final guest counts"
-                        : item.itemId ===
-                            "food-allergy-information"
-                          ? "Food allergy information"
-                          : item.itemId ===
-                              "linen-set-list"
-                            ? "Linen set list"
-                            : "Checklist response"}
+                      {PORTAL_TEXT_RESPONSE_LABELS.get(item.itemId) ||
+                        "Checklist response"}
                     </strong>
                   </div>
 

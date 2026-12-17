@@ -1,4 +1,4 @@
-// Linen set list task migration against an in-process Postgres (PGlite), fictional rows only.
+// Linen set list and housing list task migrations against an in-process Postgres (PGlite), fictional rows only.
 //
 //   npm install --no-save @electric-sql/pglite
 //   node supabase/tests/portal-linen-task.pglite.mjs
@@ -17,7 +17,8 @@ const call = async (sql, ...params) => (await pg.query(`select ${sql} as v`, par
 
 await pg.exec(`
   create table public.bookings (id text primary key, portal_token text, status text, date_of_cancellation text,
-    raw_data jsonb, attendee_count int, food_allergies text, linen_sets text);
+    raw_data jsonb, attendee_count int, food_allergies text, linen_sets text,
+    buildings_rooms text, room_name text);
   create table public.portal_checklist_items (booking_id text, item_id text, guest_action text, status text,
     response_text text, last_changed_at timestamptz, updated_at timestamptz, unique (booking_id, item_id));
   create function public.get_portal_record(p_portal_token text) returns jsonb language sql as $$ select '{"ok":true}'::jsonb $$;
@@ -58,4 +59,30 @@ assert.equal(await submit(b, "linen-set-list", "x"), null);
 assert.equal(await submit(c, "linen-set-list", "x"), null);
 await pg.exec("update public.portal_checklist_items set status = 'completed'");
 assert.equal(await submit(a, "linen-set-list", "changed"), null, "approved answers are locked");
-console.log("linen task: all checks passed");
+
+/* ---------- Housing list ---------- */
+
+const housing = read("20261217000300_portal_housing_task.sql");
+await pg.exec(housing);
+await pg.exec(housing);
+const rooms = "Bethel: Upper Floor - Room 1: 3, Room 2: 4 / Middle Floor - Room 3: 2; Camping: Tent: 2, RV: 1";
+const cases = [
+  ["summary", rooms, rooms, {}, rooms],
+  ["hand-set room name", "Bethel", "Quiet side", {}, "Bethel; Quiet side"],
+  ["room name only", "", "Guest House", {}, "Guest House"],
+  ["counts only", "", "Unassigned", { lodgingBethel: "20", lodgingDothan: 0, lodgingCamping: 4 }, "Bethel: 20; Camping: 4"],
+  ["nothing saved", null, null, null, ""],
+];
+for (const [index, [name, buildings, room, details, expected]] of cases.entries()) {
+  const token = `housing-${index}-`.padEnd(32, "x");
+  await pg.query("insert into public.bookings (id, portal_token, status, raw_data, buildings_rooms, room_name) values ($1, $2, 'Confirmed', $3, $4, $5)",
+    [name, token, JSON.stringify({ rentalFormDetails: details }), buildings, room]);
+  assert.equal((await reference(token)).housing, "", `${name}: hidden until the task is assigned`);
+  await pg.query("insert into public.portal_checklist_items (booking_id, item_id, guest_action, status) values ($1, 'housing-list', 'mark_ready', 'notStarted')", [name]);
+  assert.equal((await reference(token)).housing, expected, name);
+  assert.ok(await submit(token, "housing-list", "Looks right"));
+  assert.equal(await saved(token, "housing-list"), "Looks right");
+}
+assert.equal((await reference(a)).linenSets, "All - 40 full set(s)", "linens still work");
+assert.equal((await reference(c)).housing, "", "nothing for a cancelled booking");
+console.log("linen and housing tasks: all checks passed");
