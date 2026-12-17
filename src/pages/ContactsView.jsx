@@ -12,6 +12,7 @@ import {
   unhideContactOnline,
   uploadBrowserContactPreferences,
 } from "../services/contactPreferences";
+import { splitContactCells } from "../utils/contactCells";
 import { getBookingInquiryDateValue } from "../utils/dateUtils";
 import { copyTextToClipboard } from "../utils/clipboard";
 
@@ -261,21 +262,25 @@ function getBookingContactSnapshot(booking) {
 }
 
 
+// Each address or number in the cell is a key; an ambiguous cell is one key as a whole.
+function getEmailIdentities(snapshot) {
+  return snapshot.emails ?? [normalizeEmailIdentity(snapshot.email)].filter(Boolean);
+}
+
+
+function getPhoneIdentities(snapshot) {
+  return snapshot.phones ?? [normalizePhoneIdentity(snapshot.phone)].filter(Boolean);
+}
+
+
 function getContactIdentityCandidates(snapshot) {
-  const emailKey = normalizeEmailIdentity(snapshot.email);
-  const phoneKey = normalizePhoneIdentity(snapshot.phone);
   const nameKey = normalizeNameIdentity(snapshot.contactName);
   const organizationKey = normalizeNameIdentity(snapshot.organizationName);
 
-  const identityCandidates = [];
-
-  if (emailKey) {
-    identityCandidates.push(`email:${emailKey}`);
-  }
-
-  if (phoneKey) {
-    identityCandidates.push(`phone:${phoneKey}`);
-  }
+  const identityCandidates = [
+    ...getEmailIdentities(snapshot).map((key) => `email:${key}`),
+    ...getPhoneIdentities(snapshot).map((key) => `phone:${key}`),
+  ];
 
   if (nameKey && organizationKey) {
     identityCandidates.push(`name-org:${nameKey}|${organizationKey}`);
@@ -350,15 +355,20 @@ function buildStableContactId(contact) {
 }
 
 
-// Secondary contact on a booking, as a contact snapshot.
-// A contact may be starred under any of its keys (older saved ids).
-function isContactStarredIn(contact, starredKeys) {
-  return contactMatchesSavedKeys(
-    [contact.id, ...(contact.identityKeys || [])],
-    starredKeys
-  );
+/*
+  Keys a star or a hide may be saved under, including the whole-cell keys
+  used before cells with several people were split. Whole-cell keys are never
+  saved again: hiding one person must not hide the others in the cell.
+*/
+function getSavedKeyMatches(contact) {
+  return [contact.id, ...(contact.identityKeys || []), ...(contact.wholeCellKeys || [])];
 }
 
+function isContactStarredIn(contact, starredKeys) {
+  return contactMatchesSavedKeys(getSavedKeyMatches(contact), starredKeys);
+}
+
+// Secondary contact on a booking, as a contact snapshot.
 function getSecondaryContactSnapshot(booking) {
   const details = getBookingDetails(booking);
   const contactName = cleanContactText(
@@ -389,14 +399,12 @@ function getSecondaryContactSnapshot(booking) {
 // Identity keys, plus the older single-id forms saved preferences used.
 function getAppearanceKeys(snapshot) {
   const keys = getContactIdentityCandidates(snapshot);
-  const emailKey = normalizeEmailIdentity(snapshot.email);
-  const phoneKey = normalizePhoneIdentity(snapshot.phone);
   const legacyNameKey = `${normalizeNameIdentity(snapshot.contactName)}-${normalizeNameIdentity(snapshot.organizationName)}`;
 
   return [
     ...keys,
-    emailKey,
-    phoneKey,
+    ...getEmailIdentities(snapshot),
+    ...getPhoneIdentities(snapshot),
     legacyNameKey !== "-" ? legacyNameKey : "",
   ].filter(Boolean);
 }
@@ -409,16 +417,21 @@ function getAppearanceKeys(snapshot) {
 function getContactsFromBookings(bookings) {
   const appearances = [];
 
+  // A cell holding several people gives each of them an appearance.
+  const addAppearances = (booking, cell, role) => {
+    splitContactCells(cell).forEach((person) => {
+      const snapshot = { ...cell, ...person };
+      if (getContactIdentityCandidates(snapshot).length > 0) {
+        appearances.push({ booking, snapshot, cell, role });
+      }
+    });
+  };
+
   bookings.forEach((booking) => {
-    const primary = getBookingContactSnapshot(booking);
-    if (getContactIdentityCandidates(primary).length > 0) {
-      appearances.push({ booking, snapshot: primary, role: "primary" });
-    }
+    addAppearances(booking, getBookingContactSnapshot(booking), "primary");
 
     const secondary = getSecondaryContactSnapshot(booking);
-    if (secondary && getContactIdentityCandidates(secondary).length > 0) {
-      appearances.push({ booking, snapshot: secondary, role: "secondary" });
-    }
+    if (secondary) addAppearances(booking, secondary, "secondary");
   });
 
   const contactRecords = groupByIdentities(appearances, (appearance) =>
@@ -436,6 +449,7 @@ function getContactsFromBookings(bookings) {
       secondaryBookingIds: new Set(),
       primaryBookingIds: new Set(),
       identityKeys: new Set(),
+      wholeCellKeys: new Set(),
       contactNames: new Set(),
       organizationNames: new Set(),
       emails: new Set(),
@@ -447,8 +461,9 @@ function getContactsFromBookings(bookings) {
       phoneIdentities: [],
     };
 
-    group.forEach(({ booking, snapshot, role }) => {
+    group.forEach(({ booking, snapshot, cell, role }) => {
       getAppearanceKeys(snapshot).forEach((key) => contact.identityKeys.add(key));
+      getAppearanceKeys(cell).forEach((key) => contact.wholeCellKeys.add(key));
 
       if (snapshot.contactName) contact.contactNames.add(snapshot.contactName);
       if (snapshot.organizationName) contact.organizationNames.add(snapshot.organizationName);
@@ -458,10 +473,8 @@ function getContactsFromBookings(bookings) {
       if (snapshot.retreatType) contact.retreatTypes.add(snapshot.retreatType);
       if (snapshot.sourceType) contact.sourceTypes.add(snapshot.sourceType);
 
-      const emailIdentity = normalizeEmailIdentity(snapshot.email);
-      const phoneIdentity = normalizePhoneIdentity(snapshot.phone);
-      if (emailIdentity) contact.emailIdentities.push(emailIdentity);
-      if (phoneIdentity) contact.phoneIdentities.push(phoneIdentity);
+      contact.emailIdentities.push(...getEmailIdentities(snapshot));
+      contact.phoneIdentities.push(...getPhoneIdentities(snapshot));
 
       if (!contact.bookings.includes(booking)) contact.bookings.push(booking);
       (role === "secondary" ? contact.secondaryBookingIds : contact.primaryBookingIds).add(booking.id);
@@ -538,6 +551,7 @@ function getContactsFromBookings(bookings) {
         ...finalizedContact,
         id: buildStableContactId(finalizedContact),
         identityKeys: Array.from(contact.identityKeys),
+        wholeCellKeys: Array.from(contact.wholeCellKeys),
         secondaryOnlyBookingCount: [...contact.secondaryBookingIds].filter(
           (bookingId) => !contact.primaryBookingIds.has(bookingId)
         ).length,
@@ -1050,10 +1064,7 @@ function ContactsViewContent({ inquiryBookings, openBookingDetail, canEditGroups
     () =>
       contacts.filter(
         (contact) =>
-          !contactMatchesSavedKeys(
-            [contact.id, ...(contact.identityKeys || [])],
-            deletedContactIdSet
-          )
+          !contactMatchesSavedKeys(getSavedKeyMatches(contact), deletedContactIdSet)
       ),
     [contacts, deletedContactIdSet]
   );
@@ -1137,7 +1148,7 @@ function ContactsViewContent({ inquiryBookings, openBookingDetail, canEditGroups
   // A contact may be starred under any of its keys (older saved ids).
   const toggleContactStar = (contactId) => {
     const contact = contacts.find((item) => item.id === contactId);
-    const keys = new Set([contactId, ...(contact?.identityKeys || [])]);
+    const keys = new Set(contact ? getSavedKeyMatches(contact) : [contactId]);
     const starredKeys = starredContactIds.filter((id) => keys.has(id));
 
     if (starredKeys.length > 0) {

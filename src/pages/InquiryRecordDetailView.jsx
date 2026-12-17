@@ -12,6 +12,7 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import CopyButton from "../components/CopyButton";
+import { keepUneditedCell, toSingleLine } from "../utils/contactCells";
 
 
 /* =========================================================
@@ -183,17 +184,17 @@ function createInquiryEditState(booking) {
     contactName:
       booking.contactName === "No contact name"
         ? ""
-        : booking.contactName || "",
+        : toSingleLine(booking.contactName),
 
     email:
       booking.email === "No email provided"
         ? ""
-        : booking.email || "",
+        : toSingleLine(booking.email),
 
     phone:
       booking.phone === "No phone provided"
         ? ""
-        : booking.phone || "",
+        : toSingleLine(booking.phone),
 
     attendeeCount:
       booking.attendeeCount || "",
@@ -414,16 +415,16 @@ export default function InquiryRecordDetailView({
           "Unnamed Inquiry",
 
         contactName:
-          formData.contactName.trim(),
+          keepUneditedCell(booking.contactName, formData.contactName),
 
         name:
-          formData.contactName.trim(),
+          keepUneditedCell(booking.contactName, formData.contactName),
 
         email:
-          formData.email.trim(),
+          keepUneditedCell(booking.email, formData.email),
 
         phone:
-          formData.phone.trim(),
+          keepUneditedCell(booking.phone, formData.phone),
 
         submittedAt,
 
@@ -621,7 +622,6 @@ export default function InquiryRecordDetailView({
               <InquiryEditField
                 label="Email"
                 name="email"
-                type="email"
                 value={formData.email}
                 onChange={handleChange}
               />

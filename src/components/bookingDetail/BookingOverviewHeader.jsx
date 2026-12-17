@@ -6,6 +6,8 @@ import {
   PORTAL_BASE_URL_MISSING_MESSAGE,
 } from "../../utils/portalRules";
 import { formatMealTime as formatBookingOverviewTime } from "../../utils/mealPlan";
+import { getContactPhones, toSingleLine } from "../../utils/contactCells";
+import { getContactEmails } from "../../utils/portalEmail";
 import { getSecondaryContact, getSecondaryContactLabel } from "../../utils/secondaryContact";
 import {
   getBookingOverviewNights,
@@ -15,6 +17,18 @@ import {
   formatBookingOverviewValue,
 } from "./bookingOverviewValues";
 import { formatBookingDetailDateRange } from "./bookingDetailSettings";
+
+// One cell can hold several addresses: the link writes to all of them.
+function EmailLink({ value }) {
+  const emails = getContactEmails(value);
+  return emails.length ? <a href={`mailto:${emails.join(",")}`}>{toSingleLine(value)}</a> : toSingleLine(value);
+}
+
+// Several numbers stay plain text, since a link can only call one.
+function PhoneLink({ value }) {
+  const phones = getContactPhones(value);
+  return phones.length === 1 ? <a href={`tel:${phones[0]}`}>{toSingleLine(value)}</a> : toSingleLine(value);
+}
 
 export function BookingOverviewSummary({ booking, dateSettings }) {
   const details =
@@ -84,14 +98,14 @@ export function BookingOverviewSummary({ booking, dateSettings }) {
           Primary Contact
         </small>
 
-        <strong>{formatBookingOverviewValue(booking.contactName)}</strong>
+        <strong>{formatBookingOverviewValue(toSingleLine(booking.contactName))}</strong>
 
         {(hasBookingOverviewValue(booking.email) ||
           hasBookingOverviewValue(booking.phone)) && (
           <span>
             {hasBookingOverviewValue(booking.email) && (
               <>
-                <a href={`mailto:${booking.email}`}>{booking.email}</a>
+                <EmailLink value={booking.email} />
                 <CopyButton value={booking.email} label="email address" />
               </>
             )}
@@ -102,7 +116,7 @@ export function BookingOverviewSummary({ booking, dateSettings }) {
 
             {hasBookingOverviewValue(booking.phone) && (
               <>
-                {booking.phone}
+                {toSingleLine(booking.phone)}
                 <CopyButton value={booking.phone} label="phone number" />
               </>
             )}
@@ -130,9 +144,7 @@ export function BookingOverviewSummary({ booking, dateSettings }) {
             <span>
               {secondaryContact.secondaryContactEmail && (
                 <>
-                  <a href={`mailto:${secondaryContact.secondaryContactEmail}`}>
-                    {secondaryContact.secondaryContactEmail}
-                  </a>
+                  <EmailLink value={secondaryContact.secondaryContactEmail} />
                   <CopyButton value={secondaryContact.secondaryContactEmail} label="secondary contact email address" />
                 </>
               )}
@@ -143,9 +155,7 @@ export function BookingOverviewSummary({ booking, dateSettings }) {
 
               {secondaryContact.secondaryContactPhone && (
                 <>
-                  <a href={`tel:${secondaryContact.secondaryContactPhone.replace(/[^\d+]/g, "")}`}>
-                    {secondaryContact.secondaryContactPhone}
-                  </a>
+                  <PhoneLink value={secondaryContact.secondaryContactPhone} />
                   <CopyButton value={secondaryContact.secondaryContactPhone} label="secondary contact phone number" />
                 </>
               )}

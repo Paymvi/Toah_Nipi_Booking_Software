@@ -46,7 +46,7 @@ export function cleanExcelCellValue(value) {
 
   if (typeof value === "object") {
     if (value.text) {
-      return value.text;
+      return cleanExcelCellValue(value.text);
     }
 
     if (value.result) {

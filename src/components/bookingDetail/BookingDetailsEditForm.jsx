@@ -31,10 +31,10 @@ import {
   retreatTypes,
 } from "../../constants/bookingFormOptions";
 import { getBookingClassificationOptions } from "../../utils/bookingClassification";
+import { formatPhoneInput } from "../../utils/contactCells";
 import { getMealTotals } from "../../utils/dateUtils";
 import { isHousingAuthoritative } from "../../utils/masterImportMerge";
 import {
-  formatSecondaryContactPhone,
   getSecondaryContactLabel,
   isPersonalRetreatType,
 } from "../../utils/secondaryContact";
@@ -288,7 +288,8 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
 
                 <Field label="Email">
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
@@ -329,20 +330,18 @@ export default function BookingDetailsEditForm({ booking, onSaveBooking, staffUs
                       value={formData.secondaryContactPhone}
                       onChange={(event) =>
                         updateValues({
-                          secondaryContactPhone: formatSecondaryContactPhone(event.target.value),
+                          secondaryContactPhone: formatPhoneInput(event.target.value),
                         })
                       }
                       placeholder="XXX-XXX-XXXX"
-                      inputMode="numeric"
                       autoComplete="section-secondary tel"
-                      pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
-                      title="Enter a 10-digit phone number"
                     />
                   </Field>
 
                   <Field label={`${getSecondaryContactLabel(formData.retreatType)} Email`}>
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
                       name="secondaryContactEmail"
                       value={formData.secondaryContactEmail}
                       onChange={handleChange}

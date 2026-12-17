@@ -32,7 +32,7 @@ export function masterImportCellValue(value) {
   if (Array.isArray(value.richText)) {
     return value.richText.map((part) => part.text || "").join("");
   }
-  if ("text" in value) return value.text;
+  if ("text" in value) return masterImportCellValue(value.text);
   if ("hyperlink" in value) return value.hyperlink;
   return "";
 }

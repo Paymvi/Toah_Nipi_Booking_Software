@@ -13,6 +13,7 @@ import { mirrorTopLevelIntoDetails, recordStaffEdits } from "../utils/bookingFie
 import { getLegacyBookingNotes } from "../utils/legacyBookingNotes";
 import { getBookingLodgingDisplayText } from "../utils/lodgingUtils";
 import { formatDateRange } from "../utils/dateUtils";
+import { keepUneditedCell, toSingleLine } from "../utils/contactCells";
 
 /*
   Hosting detail: the fields hosting actually uses, the shared Housing
@@ -26,7 +27,7 @@ const FIELDS = [
   { key: "startDate", label: "Start date", type: "date" },
   { key: "endDate", label: "End date", type: "date" },
   { key: "contactName", label: "Contact name" },
-  { key: "email", label: "Contact email", type: "email" },
+  { key: "email", label: "Contact email" },
   { key: "phone", label: "Contact phone", type: "tel" },
   { key: "attendeeCount", label: "Guests" },
   { key: "meals", label: "Meals for the kitchen", multiline: true },
@@ -78,7 +79,7 @@ export default function HostingDetailView({
   const [isEditing, setIsEditing] = useState(isNew);
   const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState(() => ({
-    ...Object.fromEntries(FIELD_KEYS.map((key) => [key, toText(base[key])])),
+    ...Object.fromEntries(FIELDS.map(({ key, multiline }) => [key, multiline ? toText(base[key]) : toSingleLine(toText(base[key]))])),
     cancelled: isClearlyCancelled(base),
     kitchen: isKitchenPlanned(base),
   }));
@@ -93,8 +94,8 @@ export default function HostingDetailView({
     }
 
     let next = { ...base };
-    FIELD_KEYS.forEach((key) => {
-      next[key] = form[key].trim();
+    FIELDS.forEach(({ key, multiline }) => {
+      next[key] = multiline ? form[key].trim() : keepUneditedCell(toText(base[key]), form[key]);
     });
     // Renaming never turns hosting into a booking; Convert does that.
     if (!isHostRecord(next)) next.retreatType = HOSTING_RETREAT_TYPE;

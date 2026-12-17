@@ -85,9 +85,10 @@ export function isValidEmail(value) {
   return email.length > 0 && email.length <= 254 && EMAIL_PATTERN.test(email);
 }
 
-// bookings.email can hold more than one address ("a@x.org; b@y.org").
+// bookings.email can hold more than one address ("a@x.org / Bo <b@y.org>").
 export function getContactEmails(text) {
-  return [...new Set(String(text ?? "").split(/[\s,;]+/).map(normalizeEmail).filter(isValidEmail))];
+  return [...new Set(String(text ?? "").split(/[\s,;:|/<>()[\]"]+/)
+    .map((part) => normalizeEmail(part).replace(/\.+$/, "")).filter(isValidEmail))];
 }
 
 export function getSelectedRecipients(booking) {

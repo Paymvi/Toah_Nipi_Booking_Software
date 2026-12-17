@@ -31,6 +31,8 @@ import {
 } from "../utils/lodgingUtils";
 import { isHousingAuthoritative } from "../utils/masterImportMerge";
 import { getMissingBookingFields } from "../utils/bookingDraft";
+import { formatPhoneInput, getContactPhones, toSingleLine } from "../utils/contactCells";
+import { getContactEmails } from "../utils/portalEmail";
 import { completeDraftWithClient, saveDraftWithClient } from "../services/bookingDrafts";
 import { supabase } from "../lib/supabaseClient";
 import { normalizeServiceTime } from "../utils/mealPlan";
@@ -276,43 +278,6 @@ function cleanInquiryPrefillValue(value) {
 }
 
 
-function getPhoneDigits(value) {
-  let digits = String(value ?? "")
-    .replace(/\D/g, "");
-
-  /*
-    Accept pasted U.S. numbers that include
-    the leading country code, such as:
-      +1 (603) 555-0142
-
-    The form itself stores/displays the
-    standard 10-digit U.S. number.
-  */
-  if (
-    digits.length === 11 &&
-    digits.startsWith("1")
-  ) {
-    digits = digits.slice(1);
-  }
-
-  return digits.slice(0, 10);
-}
-
-
-function formatPhoneNumberInput(value) {
-  const digits = getPhoneDigits(value);
-
-  if (digits.length <= 3) {
-    return digits;
-  }
-
-  if (digits.length <= 6) {
-    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-  }
-
-  return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
-}
-
 function getInquiryPrefillAddress(inquiry) {
   if (!inquiry) {
     return "";
@@ -408,17 +373,18 @@ function validateRequiredBookingFields(formData) {
   });
 
 
-  const phoneDigits =
-    getPhoneDigits(formData.phone);
-
-  if (
-    formData.phone &&
-    phoneDigits.length !== 10
-  ) {
-    errors.push(
-      "Phone number must contain exactly 10 digits."
-    );
+  if (formData.phone && !getContactPhones(formData.phone).length) {
+    errors.push("Phone must include a 10-digit phone number.");
   }
+
+  [
+    ["Email", formData.email],
+    ["Secondary contact email", formData.secondaryContactEmail],
+  ].forEach(([label, value]) => {
+    if (String(value ?? "").trim() && !getContactEmails(value).length) {
+      errors.push(`${label} must include a valid email address.`);
+    }
+  });
 
   const secondaryContactPhone = String(
     formData.secondaryContactPhone ?? ""
@@ -426,10 +392,10 @@ function validateRequiredBookingFields(formData) {
 
   if (
     secondaryContactPhone &&
-    getPhoneDigits(secondaryContactPhone).length !== 10
+    !getContactPhones(secondaryContactPhone).length
   ) {
     errors.push(
-      "Secondary contact phone number must contain exactly 10 digits."
+      "Secondary contact phone must include a 10-digit phone number."
     );
   }
 
@@ -719,21 +685,21 @@ function createInitialFormState(
       ),
 
     contactName:
-      cleanInquiryPrefillValue(
+      toSingleLine(cleanInquiryPrefillValue(
         initialInquiry.contactName
-      ),
+      )),
 
     phone:
-      formatPhoneNumberInput(
+      formatPhoneInput(
         cleanInquiryPrefillValue(
           initialInquiry.phone
         )
       ),
 
     email:
-      cleanInquiryPrefillValue(
+      toSingleLine(cleanInquiryPrefillValue(
         initialInquiry.email
-      ),
+      )),
 
     secondaryContactName:
       cleanInquiryPrefillValue(
@@ -743,7 +709,7 @@ function createInitialFormState(
       ),
 
     secondaryContactPhone:
-      formatPhoneNumberInput(
+      formatPhoneInput(
         cleanInquiryPrefillValue(
           initialInquiry.rentalFormDetails?.secondaryContactPhone ??
           initialInquiry.secondaryContactPhone ??
@@ -1065,17 +1031,17 @@ function createExistingBookingFormState(booking) {
        CONTACT
     ===================================================== */
 
-    contactName:
+    contactName: toSingleLine(
       details.contactName ||
       (
         booking.contactName === "No contact name"
           ? ""
           : booking.contactName
-      ) ||
-      "",
+      )
+    ),
 
     phone:
-      formatPhoneNumberInput(
+      formatPhoneInput(
         details.phone ||
         (
           booking.phone === "No phone provided"
@@ -1085,14 +1051,14 @@ function createExistingBookingFormState(booking) {
         ""
       ),
 
-    email:
+    email: toSingleLine(
       details.email ||
       (
         booking.email === "No email provided"
           ? ""
           : booking.email
-      ) ||
-      "",
+      )
+    ),
 
 
     /*
@@ -1106,7 +1072,7 @@ function createExistingBookingFormState(booking) {
       ),
 
     secondaryContactPhone:
-      formatPhoneNumberInput(
+      formatPhoneInput(
         details.secondaryContactPhone ??
         booking.secondaryContactPhone
       ),
@@ -1736,7 +1702,7 @@ export default function CreateBooking({
     const { name, value } = event.target;
 
     const formattedPhone =
-      formatPhoneNumberInput(value);
+      formatPhoneInput(value);
 
     setFormData((current) => ({
       ...current,
@@ -2689,10 +2655,7 @@ export default function CreateBooking({
                     value={formData.phone}
                     onChange={handlePhoneChange}
                     placeholder="XXX-XXX-XXXX"
-                    inputMode="numeric"
                     autoComplete="tel"
-                    pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
-                    title="Enter a 10-digit phone number"
                   />
                 </label>
 
@@ -2701,7 +2664,8 @@ export default function CreateBooking({
                   <span>Email</span>
 
                   <input
-                    type="email"
+                    type="text"
+                    inputMode="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
@@ -2750,10 +2714,7 @@ export default function CreateBooking({
                       value={formData.secondaryContactPhone}
                       onChange={handlePhoneChange}
                       placeholder="XXX-XXX-XXXX"
-                      inputMode="numeric"
                       autoComplete="section-secondary tel"
-                      pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
-                      title="Enter a 10-digit phone number"
                     />
                   </label>
 
@@ -2761,7 +2722,8 @@ export default function CreateBooking({
                     <span>{getSecondaryContactLabel(formData.retreatType)} Email</span>
 
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
                       name="secondaryContactEmail"
                       value={formData.secondaryContactEmail}
                       onChange={handleChange}

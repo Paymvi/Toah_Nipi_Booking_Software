@@ -19,7 +19,8 @@ import {
   getUnknownCountMarks,
 } from "./lodgingUtils.js";
 import { isHousingAuthoritative } from "./masterImportMerge.js";
-import { formatSecondaryContactPhone, getSecondaryContact } from "./secondaryContact.js";
+import { keepUneditedCell, toSingleLine } from "./contactCells.js";
+import { getSecondaryContact } from "./secondaryContact.js";
 import { buildFoodAllergiesText, getFilledAllergies, getSavedAllergies } from "./allergyText.js";
 
 const LODGING_FIELDS = LODGING_BUILDINGS.map((building) => building.field);
@@ -134,12 +135,13 @@ function withLodgingSummary(nextData, booking) {
 
 export function createImportedBookingFormState(booking) {
   const secondaryContact = getSecondaryContact(booking);
-  const blank = (value, placeholder) => (value === placeholder ? "" : value || "");
+  const blank = (value, placeholder) => (value === placeholder ? "" : toSingleLine(value));
 
   return {
     ...getDetailValues(booking),
-    ...secondaryContact,
-    secondaryContactPhone: formatSecondaryContactPhone(secondaryContact.secondaryContactPhone),
+    ...Object.fromEntries(
+      Object.entries(secondaryContact).map(([field, value]) => [field, toSingleLine(value)])
+    ),
 
     organizationName: booking.organizationName || "",
     contactName: blank(booking.contactName, "No contact name"),
@@ -249,6 +251,8 @@ export function applyLodgingUnknownToggle(formData) {
 export function buildImportedBookingSave(booking, formData, now = new Date().toISOString()) {
   const details = getBookingDetails(booking);
   const text = (field) => String(formData[field] ?? "").trim();
+  const savedContact = { ...booking, ...getSecondaryContact(booking) };
+  const contactText = (field) => keepUneditedCell(savedContact[field], text(field));
 
   const savedValues = getDetailValues(booking);
   const changedFields = DETAIL_FIELDS.filter((field) => text(field) !== savedValues[field].trim());
@@ -345,16 +349,16 @@ export function buildImportedBookingSave(booking, formData, now = new Date().toI
       : {}),
 
     organizationName: text("organizationName") || "Unnamed Organization",
-    contactName: text("contactName"),
-    name: text("contactName"),
-    email: text("email"),
-    phone: text("phone"),
+    contactName: contactText("contactName"),
+    name: contactText("contactName"),
+    email: contactText("email"),
+    phone: contactText("phone"),
 
     rentalFormDetails: {
       ...details,
-      secondaryContactName: text("secondaryContactName"),
-      secondaryContactPhone: text("secondaryContactPhone"),
-      secondaryContactEmail: text("secondaryContactEmail"),
+      secondaryContactName: contactText("secondaryContactName"),
+      secondaryContactPhone: contactText("secondaryContactPhone"),
+      secondaryContactEmail: contactText("secondaryContactEmail"),
       ...detailChanges,
     },
 
