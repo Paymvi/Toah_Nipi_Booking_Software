@@ -62,7 +62,7 @@ Key points:
 |---|---|---|
 | `/dashboard` | Dashboard | Today at camp, arrivals in the next 7 days, items needing attention, and quick actions. |
 | `/form` | Form | Create or edit a booking: group, contacts, dates, guest counts, lodging, linens, meals, activities, facilities, rates, payments and documents. |
-| `/portal-admin` | Portals | Group leader portal tasks, documents, guest uploads, portal links and guest emails. |
+| `/portal-admin` | Portals | Group leader portal tasks, documents, guest uploads, portal links and guest emails. Only bookings with dates in 2027 or later. |
 | `/guest-inquiries` | Guest Inquiries | Public website inquiries. Staff convert one into a booking or decline it with a reason. |
 | `/calendar` | Calendar | Month, week and year views of dated bookings, filtered by building, with the availability lookup. Clicking a booking opens it. `/lodging-calendar` redirects here. |
 | `/master-spreadsheet` | Master Spreadsheet | Spreadsheet-style grid of all booking records with year tabs, filters, search and sorting. |

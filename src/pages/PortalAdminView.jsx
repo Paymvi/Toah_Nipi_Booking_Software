@@ -1056,7 +1056,7 @@ function PortalAdminScreen({
             value={
               summary.total
             }
-            helper="Bookings loaded from Supabase"
+            helper="Retreats in 2027 and later"
           />
 
           <PortalAdminSummaryCard

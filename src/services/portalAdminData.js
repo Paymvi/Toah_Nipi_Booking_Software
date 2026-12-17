@@ -479,6 +479,10 @@ const PORTAL_OVERVIEW_PAGE_SIZE = 1000;
 
 const PORTAL_OVERVIEW_MAX_PAGES = 1000;
 
+// Portal View starts with the 2027 season. A stay that runs into 2027 counts;
+// earlier and undated bookings are left out.
+const PORTAL_OVERVIEW_FIRST_DATE = "2027-01-01";
+
 /*
   Online signing columns exist only after the portal signing migration.
   Until then the overview is read without them, so Portal Admin keeps
@@ -612,6 +616,9 @@ function fetchPortalOverviewPage(
           created_at${withSigning ? ",\n          storage_path" : ""}
         )${withSigning ? `,\n        portal_signatures (${PORTAL_SIGNATURE_COLUMNS})` : ""}
       `)
+      .or(
+        `start_date.gte.${PORTAL_OVERVIEW_FIRST_DATE},end_date.gte.${PORTAL_OVERVIEW_FIRST_DATE}`
+      )
       .order(
         "start_date",
         {
