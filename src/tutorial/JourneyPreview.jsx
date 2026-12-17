@@ -128,7 +128,7 @@ function PortalHeader() {
 
 function PortalChecklist() {
   return (
-    <Frame label="The group's portal, Checklist tab">
+    <Frame label="The group's portal, Checklist section">
       <PortalHeader />
       <div className="tg-preview-tabs">
         <span className="tg-preview-tab-active">Checklist</span>
@@ -170,12 +170,8 @@ function PortalSubmit() {
 
 function PortalDocuments() {
   return (
-    <Frame label="The group's portal, Documents tab">
+    <Frame label="The group's portal, Documents section">
       <PortalHeader />
-      <div className="tg-preview-tabs">
-        <span>Checklist</span>
-        <span className="tg-preview-tab-active">Documents</span>
-      </div>
       <strong className="tg-preview-subtitle">Files for this booking</strong>
       <ul className="tg-preview-list">
         <li>Welcome &amp; Reservation Information.pdf</li>

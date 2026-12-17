@@ -270,7 +270,7 @@ const SECTIONS = [
         id: "documents",
         role: "leader",
         preview: "portal-documents",
-        show: "The Documents tab holds files staff shared, such as the welcome information or a campus map. They're for reading and don't change progress.",
+        show: "The Documents section, below the checklist, holds files staff shared, such as the welcome information or a campus map. They're for reading and don't change progress.",
       },
       {
         id: "sign",

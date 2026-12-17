@@ -623,7 +623,7 @@ export default function PortalDocumentAssignmentPanel({
           </h5>
 
           <span>
-            Upload a file just for this group. It appears in the group leader&apos;s Documents tab.
+            Upload a file just for this group. It appears in the group leader&apos;s Documents section.
           </span>
         </div>
 

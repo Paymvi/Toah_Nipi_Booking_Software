@@ -73,7 +73,7 @@ It replaces the yearly booking spreadsheets with one shared, sign-in-protected s
 
 *The right-hand panel copies or opens the group's private portal link and manages guest emails.*
 
-**Guest portal.** The group leader's view, opened from the private link staff send them. They see their dates, a progress bar, each task with its due date, and a Documents tab.
+**Guest portal.** The group leader's view, opened from the private link staff send them. They see their dates, a progress bar, each task with its due date, and a Documents section below the tasks.
 
 ![The guest portal for a fictional group, showing retreat dates, overall progress and the booking checklist with upload and confirm buttons](docs/images/guest-portal.png)
 
