@@ -21,7 +21,7 @@
 
 import { endInquiryDemo, showInquiryDemo } from "./inquiryDemo.js";
 import { endPortalDemo, PORTAL_DEMO_GROUP_ID, showPortalDemo } from "./portalDemo.js";
-import { chooseGroup, openPortals } from "./portalTutorial.js";
+import { chooseGroup, openFolded, openPortals } from "./portalTutorial.js";
 import { composeWalkthrough } from "./tutorialCore.js";
 
 const staff = (steps) => steps.map((step) => ({ role: "staff", ...step }));
@@ -230,19 +230,19 @@ const SECTIONS = [
           id: "enable",
           target: "portal-email-enable",
           opens: [openEmails],
-          show: "Tick who gets mail, then tick Enable, Save and confirm. That sends the welcome email with the link, following the sending mode an admin sets. Emails are off until you do this.",
+          show: "Tick who gets mail, then tick Send emails to this group, Save and confirm. That sends the welcome email with the link. Emails are off until you do this.",
           writes: true,
           demoEffect: "enableEmails",
           learnMore:
-            "Dry run records emails without sending and Test only reaches test inboxes. Reminders also need Automatic emails switched on, a due date, and that reminder ticked for the task. The Automated emails tutorial covers this.",
+            "An admin has to turn on Send emails to guests first. Reminders also need Send automatic emails switched on, a due date, and that reminder ticked for the task. The Automated emails tutorial covers this.",
         },
       ]),
       {
         id: "sent",
         role: "system",
         target: "portal-email-history",
-        opens: [openEmails],
-        show: "From here the system sends the welcome, then any reminders you ticked. In this fictional demo it's recorded as Simulated, so nobody got an email.",
+        opens: [openEmails, openFolded("portal-email-history")],
+        show: "From here the system sends the welcome, then any reminders you ticked. Guest emails are off in this fictional demo, so it's listed as Not sent.",
       },
     ],
   },

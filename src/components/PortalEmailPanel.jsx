@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { FaEnvelope, FaRedo } from "react-icons/fa";
 
 import * as portalEmailService from "../services/portalEmailService";
+import { formatDate } from "../utils/dateUtils";
 import {
-  EMAIL_MODE_LABELS,
   EMAIL_TIME_ZONE,
   REMINDER_OPTIONS,
   REMINDER_PROCESSING_HOUR,
@@ -21,8 +21,11 @@ const { isMissingEmailSetup, newEmailRequestId } = portalEmailService;
 /*
   Guest portal emails in Portal Admin (see docs/portal-email/SETUP.md).
   Nothing here sends on load or re-render: email goes out only from an
-  explicit Save of the enable checkbox, a confirmed manual send, a test
-    send or a retry, and the server re-checks every one of them.
+  explicit Save that turns a group on, a confirmed manual send or a
+  retry, and the server re-checks every one of them.
+
+  Staff see one switch. The server still has three modes: "live" shows as
+  On; "disabled" and "test" both show as Off, because no guest is emailed.
 
   api is the service these screens talk to. The tutorial's fictional demo
   passes its own (portalDemoEmailApi), which has no network access.
@@ -31,24 +34,23 @@ const { isMissingEmailSetup, newEmailRequestId } = portalEmailService;
 const STATUS_LABELS = {
   queued: "Queued",
   sending: "Sending",
-  accepted: "Accepted by provider",
+  accepted: "Sent",
   delivered: "Delivered",
   bounced: "Bounced",
-  simulated: "Simulated (dry run)",
+  simulated: "Not sent (emails off)",
   blocked: "Blocked",
   suppressed: "Not sent",
   cancelled: "Cancelled",
   expired: "Expired",
   failed: "Failed",
-  uncertain: "Uncertain",
+  uncertain: "May not have sent",
 };
 
 const TRIGGER_LABELS = {
   welcome: "Welcome",
   automatic: "Automatic update",
-  manual_welcome: "Welcome resend",
-  manual_reminder: "Manual reminder",
-  test: "Test send",
+  manual_welcome: "Welcome, sent again by staff",
+  manual_reminder: "Reminder, sent by staff",
 };
 
 const UPCOMING_LABELS = {
@@ -59,7 +61,14 @@ const UPCOMING_LABELS = {
   overdue: "Overdue reminder",
 };
 
-const MODE_SHORT = { disabled: "Dry run", test: "Test", live: "Live" };
+// With guest emails off, a send the server simulated or blocked only means "off".
+function isNotSentBecauseOff(status, mode) {
+  return mode !== "live" && (status === "simulated" || status === "blocked");
+}
+
+function getStatusLabel(status, mode) {
+  return STATUS_LABELS[isNotSentBecauseOff(status, mode) ? "simulated" : status] || status;
+}
 
 function formatWhen(value) {
   return value
@@ -74,9 +83,13 @@ function formatWhen(value) {
 }
 
 function getModeNote(mode) {
-  if (mode === "live") return "Live mode: real emails go to the recipients listed.";
-  if (mode === "test") return "Test mode: only addresses on the server's test allowlist receive email; every other address is blocked.";
-  return "Dry run: nothing is sent. The email is recorded as simulated in the history.";
+  return mode === "live"
+    ? "This sends real email."
+    : "Guest emails are off, so no guest will get an email. Once they're on, turn this group on again.";
+}
+
+function OnOffBadge({ on, label }) {
+  return <span className={`portal-email-badge${on ? " portal-email-badge-on" : ""}`}>{label || (on ? "On" : "Off")}</span>;
 }
 
 function useNotice() {
@@ -103,14 +116,12 @@ export function EmailHistoryList({ rows, showBooking = false, onRetry, busy }) {
           <div className="portal-email-history-main">
             <strong>
               {TRIGGER_LABELS[row.trigger] || row.trigger}
-              {row.is_manual && row.trigger !== "test" ? " (manual)" : ""}
             </strong>
             <span>{row.recipient}</span>
             {showBooking && row.booking_label && <span>{row.booking_label}</span>}
           </div>
           <div className="portal-email-history-meta">
-            <span className={`portal-email-status portal-email-status-${row.status}`}>{STATUS_LABELS[row.status] || row.status}</span>
-            <span>{MODE_SHORT[row.mode] || row.mode}</span>
+            <span className={`portal-email-status portal-email-status-${isNotSentBecauseOff(row.status, row.mode) ? "simulated" : row.status}`}>{getStatusLabel(row.status, row.mode)}</span>
             <time dateTime={row.created_at}>{formatWhen(row.sent_at || row.created_at)}</time>
             {onRetry && (row.status === "failed" || row.status === "uncertain") && (
               <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy)} onClick={() => onRetry(row)}>
@@ -118,7 +129,7 @@ export function EmailHistoryList({ rows, showBooking = false, onRetry, busy }) {
               </button>
             )}
           </div>
-          {row.status_detail && <small>{row.status_detail}</small>}
+          {row.status_detail && !isNotSentBecauseOff(row.status, row.mode) && <small>{row.status_detail}</small>}
         </li>
       ))}
     </ul>
@@ -144,10 +155,10 @@ function TemplateEditor({ templateKey, template, onSaved, api }) {
     setSaving(true);
     try {
       await api.saveEmailTemplate(templateKey, subject, body);
-      showNotice("Template saved.", "success");
+      showNotice("Wording saved.", "success");
       onSaved();
     } catch (error) {
-      showNotice(error?.message || "Could not save the template.", "error");
+      showNotice(error?.message || "Could not save the wording.", "error");
     } finally {
       setSaving(false);
     }
@@ -161,7 +172,7 @@ function TemplateEditor({ templateKey, template, onSaved, api }) {
         <input value={subject} maxLength={200} onChange={(event) => setSubject(event.target.value)} />
       </label>
       <label>
-        <span>Message (blank line = new paragraph; the item list and portal button are added automatically)</span>
+        <span>Message (the task list and portal button are added for you)</span>
         <textarea rows={5} value={body} onChange={(event) => setBody(event.target.value)} />
       </label>
       {problems.length > 0 && (
@@ -172,7 +183,7 @@ function TemplateEditor({ templateKey, template, onSaved, api }) {
         </ul>
       )}
       <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={!changed || problems.length > 0 || saving} onClick={handleSave}>
-        {saving ? "Saving..." : "Save template"}
+        {saving ? "Saving..." : "Save wording"}
       </button>
       <Notice notice={notice} />
     </fieldset>
@@ -187,6 +198,7 @@ export function PortalEmailSettingsCard({ emailAdmin, onReload, api = portalEmai
   const [cap, setCap] = useState("");
   const [notice, showNotice] = useNotice();
   const settings = emailAdmin?.settings;
+  const isLive = settings?.mode === "live";
 
   async function refresh() {
     try {
@@ -235,41 +247,36 @@ export function PortalEmailSettingsCard({ emailAdmin, onReload, api = portalEmai
     }
   }
 
-  function changeMode(next) {
-    if (next === settings.mode) return;
-    if (next === "live") {
-      if (!readiness?.providerReady || !readiness?.liveEnabled) {
-        showNotice("Live mode needs the server set up first: provider configured and PORTAL_EMAIL_LIVE_ENABLED=true. See the readiness list.", "error");
-        return;
-      }
-      const typed = window.prompt(
-        "Live mode sends real emails to guests for bookings that staff enable one at a time. Switching modes turns automatic emails off, cancels anything queued, and requires each booking to be enabled again.\n\nType LIVE to continue."
-      );
-      if (typed !== "LIVE") return;
+  // Why guest emails can't go out right now, or "".
+  function getSetupProblem() {
+    if (readinessError) return readinessError;
+    if (!readiness) return "Checking the email setup...";
+    if (!readiness.providerReady) return `The email service isn't set up: ${readiness.problems.join(" ")}`;
+    if (!readiness.liveEnabled) return "Sending to guests hasn't been allowed on the server yet. See docs/portal-email/SETUP.md, step 7.";
+    return "";
+  }
+  const setupProblem = getSetupProblem();
+
+  function toggleSending() {
+    if (isLive) {
+      if (!window.confirm("Turn guest emails off?\n\nNothing more is sent, anything waiting to go out is cancelled, and each group must be turned on again later.")) return;
     } else if (
-      !window.confirm(
-        `Switch to ${EMAIL_MODE_LABELS[next]}?\n\nThis turns automatic emails off, cancels anything queued, and each booking must be enabled again under the new mode.`
-      )
+      window.prompt(
+        "Turn guest emails on?\n\nReal emails will go to guests, but only for groups you turn on one at a time. Any group turned on earlier must be turned on again.\n\nType ON to continue."
+      )?.trim().toUpperCase() !== "ON"
     ) {
       return;
     }
     run("mode", async () => {
-      await api.updateEmailSettings({ mode: next });
-      showNotice(`Mode changed to ${EMAIL_MODE_LABELS[next]}.`, "success");
+      await api.updateEmailSettings({ mode: isLive ? "disabled" : "live" });
+      showNotice(`Guest emails are ${isLive ? "off" : "on"}.`, "success");
       onReload();
     });
   }
 
   function toggleAutomation() {
     const next = !settings.automation_enabled;
-    if (
-      next &&
-      !window.confirm(
-        `Turn automatic emails on in ${EMAIL_MODE_LABELS[settings.mode]}?\n\nOnly bookings that staff enabled individually get automatic emails. This switch enrolls no booking and sends no backlog.`
-      )
-    ) {
-      return;
-    }
+    if (next && !window.confirm("Turn automatic emails on?\n\nOnly groups you turned on get them. Nothing already missed is sent.")) return;
     run("automation", async () => {
       await api.updateEmailSettings({ automation_enabled: next });
       onReload();
@@ -282,7 +289,7 @@ export function PortalEmailSettingsCard({ emailAdmin, onReload, api = portalEmai
     }
     await run(row.id, async () => {
       const result = await api.callPortalEmail("retry", { messageId: row.id });
-      showNotice(`Retry: ${STATUS_LABELS[result.results?.[0]?.status] || "done"}.`, "success");
+      showNotice(`Retry: ${getStatusLabel(result.results?.[0]?.status, settings.mode) || "done"}.`, "success");
       await refresh();
     });
   }
@@ -293,34 +300,61 @@ export function PortalEmailSettingsCard({ emailAdmin, onReload, api = portalEmai
         <span className="portal-email-settings-title">
           <FaEnvelope /> Guest portal emails
         </span>
-        <span className={`portal-email-mode-badge portal-email-mode-${settings.mode}`}>{MODE_SHORT[settings.mode]}</span>
-        <span className="portal-email-muted">Automatic emails {settings.automation_enabled ? "on" : "off"}</span>
+        <OnOffBadge on={isLive} />
+        {isLive && <span className="portal-email-muted">Automatic emails {settings.automation_enabled ? "on" : "off"}</span>}
       </summary>
 
       <div className="portal-email-settings-body">
         <section>
-          <h4>Sending mode</h4>
-          <div className="portal-email-mode-options" role="radiogroup" aria-label="Sending mode" data-tutorial-target="portal-email-mode" data-tutorial-guard>
-            {Object.entries(EMAIL_MODE_LABELS).map(([mode, label]) => (
-              <label key={mode}>
-                <input type="radio" name="portal-email-mode" checked={settings.mode === mode} disabled={Boolean(busy)} onChange={() => changeMode(mode)} />
-                {label}
-              </label>
+          <div data-tutorial-target="portal-email-mode" data-tutorial-guard>
+            <label className="portal-email-check">
+              <input type="checkbox" checked={isLive} disabled={Boolean(busy) || (!isLive && Boolean(setupProblem))} onChange={toggleSending} />
+              <strong>Send emails to guests</strong>
+            </label>
+            <p className="portal-email-muted portal-email-hint">Only groups you turn on, under Emails on their card, get any.</p>
+            {setupProblem && <p className="portal-email-muted portal-email-hint">{isLive ? "" : "Can't be turned on yet. "}{setupProblem}</p>}
+          </div>
+
+          <div>
+            <label className="portal-email-check" data-tutorial-target="portal-email-automatic" data-tutorial-guard>
+              <input
+                type="checkbox"
+                checked={settings.automation_enabled}
+                disabled={Boolean(busy) || (!isLive && !settings.automation_enabled)}
+                onChange={toggleAutomation}
+              />
+              <strong>Send automatic emails</strong>
+            </label>
+            <p className="portal-email-muted portal-email-hint" data-tutorial-target="portal-email-timing">
+              New-task notices go out within about half an hour. Due-date reminders go out after {REMINDER_PROCESSING_HOUR}:00 AM New York time.
+            </p>
+          </div>
+          <Notice notice={notice} />
+        </section>
+
+        <details className="portal-email-more">
+          <summary data-tutorial-target="portal-email-templates-summary">Email wording</summary>
+          <div className="portal-email-more-body" data-tutorial-target="portal-email-templates">
+            <p className="portal-email-muted">
+              These fill in by themselves: {TEMPLATE_PLACEHOLDERS.map((name) => `{{${name}}}`).join(", ")}. Leave a blank line to start a new
+              paragraph.
+            </p>
+            {["welcome", "update"].map((key) => (
+              <TemplateEditor
+                key={`${key}-${emailAdmin.templates[key]?.updated_at || ""}`}
+                templateKey={key}
+                template={emailAdmin.templates[key]}
+                onSaved={onReload}
+                api={api}
+              />
             ))}
           </div>
-          <p className="portal-email-muted">{getModeNote(settings.mode)}</p>
+        </details>
 
-          <label className="portal-email-check" data-tutorial-target="portal-email-automatic" data-tutorial-guard>
-            <input type="checkbox" checked={settings.automation_enabled} disabled={Boolean(busy)} onChange={toggleAutomation} />
-            Automatic emails (notices and deadline reminders for enabled bookings)
-          </label>
-          <p className="portal-email-muted" data-tutorial-target="portal-email-timing">
-            Deadline reminders go out on the first scheduled run at or after {REMINDER_PROCESSING_HOUR}:00 New York time. New-item and
-            change notices wait a few minutes so several changes go in one email.
-          </p>
-
-          <label className="portal-email-inline">
-            <span>Live sending cap (emails per 24 hours)</span>
+        <details className="portal-email-more">
+          <summary>Daily limit ({settings.live_cap_per_day})</summary>
+          <label className="portal-email-inline portal-email-more-body">
+            <span>Most emails in 24 hours</span>
             <input
               type="number"
               min={1}
@@ -341,53 +375,17 @@ export function PortalEmailSettingsCard({ emailAdmin, onReload, api = portalEmai
                 })
               }
             >
-              Save cap
+              Save limit
             </button>
           </label>
-          <Notice notice={notice} />
-        </section>
+        </details>
 
-        <section data-tutorial-target="portal-email-readiness">
-          <h4>Server readiness</h4>
-          {readinessError ? (
-            <p className="portal-email-notice portal-email-notice-error">{readinessError}</p>
-          ) : !readiness ? (
-            <p className="portal-email-muted">Checking...</p>
-          ) : (
-            <ul className="portal-email-readiness">
-              <li className={readiness.providerReady ? "ok" : "no"}>
-                Email provider {readiness.providerReady ? "configured" : `not configured: ${readiness.problems.join(" ")}`}
-              </li>
-              <li className={readiness.liveEnabled ? "ok" : "no"}>
-                Live sending {readiness.liveEnabled ? "allowed by the server" : "disabled on the server (PORTAL_EMAIL_LIVE_ENABLED)"}
-              </li>
-              <li className={readiness.testAllowlist.length ? "ok" : "no"}>
-                Test inboxes: {readiness.testAllowlist.length ? readiness.testAllowlist.join(", ") : "none (PORTAL_EMAIL_TEST_ALLOWLIST is empty)"}
-              </li>
-            </ul>
-          )}
-        </section>
-
-        <section data-tutorial-target="portal-email-templates">
-          <h4>Templates</h4>
-          <p className="portal-email-muted">
-            Placeholders: {TEMPLATE_PLACEHOLDERS.map((name) => `{{${name}}}`).join(", ")}. From: Toah Nipi &lt;contactus@toahnipi.org&gt;.
-          </p>
-          {["welcome", "update"].map((key) => (
-            <TemplateEditor
-              key={`${key}-${emailAdmin.templates[key]?.updated_at || ""}`}
-              templateKey={key}
-              template={emailAdmin.templates[key]}
-              onSaved={onReload}
-              api={api}
-            />
-          ))}
-        </section>
-
-        <section>
-          <h4>Recent email history</h4>
-          <EmailHistoryList rows={history} showBooking onRetry={handleRetry} busy={busy} />
-        </section>
+        <details className="portal-email-more">
+          <summary>Recent emails</summary>
+          <div className="portal-email-more-body">
+            <EmailHistoryList rows={history} showBooking onRetry={handleRetry} busy={busy} />
+          </div>
+        </details>
       </div>
     </details>
   );
@@ -428,7 +426,7 @@ function buildDraft(state, record, active) {
 
 function getAutomationLabel(automation, settings) {
   if (!automation?.enabled) return "Off";
-  if (automation.mode_epoch !== settings.mode_epoch) return "Off (enabled under a previous mode)";
+  if (automation.mode_epoch !== settings.mode_epoch) return "Off (turn on again)";
   if (automation.stopped_reason) return `Stopped: ${STOP_REASON_TEXT[automation.stopped_reason]}`;
   if (automation.paused) return "Paused";
   return "On";
@@ -444,9 +442,6 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   const [newEmail, setNewEmail] = useState("");
   const [addNotice, setAddNotice] = useState(null);
   const [previewKind, setPreviewKind] = useState("welcome");
-  const [testTo, setTestTo] = useState("");
-  const [testTemplate, setTestTemplate] = useState("welcome");
-  const [testUseRealData, setTestUseRealData] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, showNotice] = useNotice();
   // One request id per deliberate click; reused only if that same click is retried after an error.
@@ -492,11 +487,10 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   }
 
   const selected = (draft?.recipients || []).filter((row) => row.selected).map((row) => row.email);
-  const enabledTasks = (state?.items || []).filter((item) => {
-    const option = draft?.options[`task:${item.id}`];
-    return option && (option.email_assign || option.email_changes || option.email_reminders.length);
-  });
-  const enabledDocuments = (state?.documents || []).filter((document) => draft?.options[`document:${document.id}`]?.email_assign);
+  // Staff-only tasks never email the guest, so they aren't listed.
+  const guestItems = (state?.items || []).filter((item) => item.guest_action && item.guest_action !== "none");
+  const sharedDocuments = (state?.documents || []).filter((document) => !document.uploaded_by_guest);
+  const isLive = settings.mode === "live";
 
   function updateRecipient(email, changes) {
     setDraft((current) => ({
@@ -525,7 +519,7 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
       recipients: [...current.recipients, { email, selected: false, addedByStaff: true, onFile: false }],
     }));
     setNewEmail("");
-    setAddNotice({ text: "Added. Tick it to select it as a recipient, then Save.", tone: "info" });
+    setAddNotice({ text: "Added. Tick it to send to it, then Save.", tone: "info" });
   }
 
   function updateOption(key, changes) {
@@ -553,27 +547,24 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   }
 
   function describeResults(results = []) {
-    if (!results.length) return "No new email was created (it was already sent for this request).";
-    return results.map((result) => `${result.recipient}: ${STATUS_LABELS[result.status] || result.status}`).join("; ");
+    if (!results.length) return "Nothing new was sent, because it already went out.";
+    return results.map((result) => `${result.recipient}: ${getStatusLabel(result.status, settings.mode)}`).join("; ");
   }
 
   function handleSave() {
     if (draft.enable && selected.length === 0) {
-      showNotice("Select at least one recipient before enabling portal emails.", "error");
+      showNotice("Tick at least one person before turning emails on.", "error");
       return;
     }
     if (draft.enable && !active) {
       const confirmed = window.confirm(
         [
-          `Enable portal emails for ${record.organizationName} and send the welcome email?`,
+          `Turn on emails for ${record.organizationName} and send the welcome email?`,
           "",
-          `Mode: ${EMAIL_MODE_LABELS[settings.mode]}`,
           getModeNote(settings.mode),
           "",
-          "Welcome email to:",
+          "To:",
           ...selected.map((email) => `  - ${email}`),
-          "",
-          `Emails are on for ${enabledTasks.length} task(s) and ${enabledDocuments.length} document(s).`,
         ].join("\n")
       );
       if (!confirmed) return;
@@ -584,10 +575,10 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
       await api.saveItemEmailOptions(state.items, state.documents, draft.options);
       if (draft.enable && !active) {
         const result = await api.callPortalEmail("activate", { bookingId: record.id });
-        showNotice(`Portal emails enabled. Welcome email: ${describeResults(result.welcome)}`, "success");
+        showNotice(`Emails are on for this group. Welcome email: ${describeResults(result.welcome)}`, "success");
       } else if (!draft.enable && active) {
         await api.callPortalEmail("deactivate", { bookingId: record.id });
-        showNotice("Portal emails turned off for this booking. Turning them on again later does not resend the welcome email.", "success");
+        showNotice("Emails are off for this group.", "success");
       } else {
         showNotice("Saved.", "success");
       }
@@ -597,7 +588,7 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   function handleAutomation(action) {
     const text =
       action === "resume"
-        ? `Resume automatic emails for ${record.organizationName}?\n\nNothing missed while stopped is sent. An overdue reminder not yet sent for an enabled task can still go out once (see Upcoming).`
+        ? `Resume automatic emails for ${record.organizationName}?\n\nEmails missed while stopped aren't sent, except an overdue reminder that hasn't gone out yet.`
         : `Pause automatic emails for ${record.organizationName}?`;
     if (!window.confirm(text)) return;
     run(action, async () => {
@@ -609,11 +600,11 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   function handleManualSend(kind) {
     const savedSelected = state.recipients.filter((row) => row.selected).map((row) => row.email);
     if (savedSelected.length === 0) {
-      showNotice("Select and save at least one recipient first.", "error");
+      showNotice("Tick at least one person and Save first.", "error");
       return;
     }
     const label = kind === "welcome" ? "Resend the welcome email" : "Send a reminder of outstanding tasks now";
-    if (!window.confirm([`${label} for ${record.organizationName}?`, "", `Mode: ${EMAIL_MODE_LABELS[settings.mode]}`, getModeNote(settings.mode), "", "To:", ...savedSelected.map((email) => `  - ${email}`)].join("\n"))) {
+    if (!window.confirm([`${label} for ${record.organizationName}?`, "", getModeNote(settings.mode), "", "To:", ...savedSelected.map((email) => `  - ${email}`)].join("\n"))) {
       return;
     }
     let confirmCompleted = false;
@@ -637,25 +628,6 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
     });
   }
 
-  function handleTestSend() {
-    if (!testTo) return;
-    if (testUseRealData && !window.confirm(`The test email will contain ${record.organizationName}'s real details and private portal link, sent to ${testTo}. Continue?`)) {
-      return;
-    }
-    if (!pendingRequests.current.test) pendingRequests.current.test = { id: newEmailRequestId() };
-    run("test", async () => {
-      const result = await api.callPortalEmail("testSend", {
-        to: testTo,
-        templateKey: testTemplate,
-        bookingId: record.id,
-        useRealData: testUseRealData,
-        requestId: pendingRequests.current.test.id,
-      });
-      delete pendingRequests.current.test;
-      showNotice(`Test email: ${describeResults(result.results)}`, "success");
-    });
-  }
-
   function handleRetry(row) {
     if (!window.confirm(`Retry the email to ${row.recipient}?`)) return;
     run(row.id, async () => {
@@ -668,7 +640,6 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
   const hasUnsavedChoices = Boolean(
     draft && state && (newEmail.trim() || JSON.stringify(draft) !== JSON.stringify(buildDraft(state, record, active)))
   );
-  const testInboxes = overview?.readiness?.testAllowlist || [];
 
   return (
     <section
@@ -681,12 +652,10 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
         <div data-tutorial-target="portal-email-state">
           <h4>
             <FaEnvelope /> Portal emails
+            <OnOffBadge on={active && !automation.paused && !automation.stopped_reason} label={getAutomationLabel(automation, settings)} />
           </h4>
-          <p>
-            <span className={`portal-email-mode-badge portal-email-mode-${settings.mode}`}>{MODE_SHORT[settings.mode]}</span>{" "}
-            This booking: <strong>{getAutomationLabel(automation, settings)}</strong>
-            {!settings.automation_enabled && " · automatic emails are off for everyone"}
-          </p>
+          {!isLive && <p>Guest emails are off for every group, so nothing is sent to guests.</p>}
+          {isLive && !settings.automation_enabled && <p>Automatic emails are off for every group.</p>}
         </div>
         <button className="secondary-dashboard-button" type="button" onClick={onClose}>
           Close
@@ -702,11 +671,8 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
       {draft && state && (
         <>
           <fieldset className="portal-email-section" data-tutorial-target="portal-email-recipients">
-            <legend>Recipients</legend>
-            <p className="portal-email-muted">
-              Anyone selected receives this group&apos;s private portal link and can view and submit everything in this group&apos;s portal. Select only
-              the group&apos;s authorized contacts. Each person gets a separate email; addresses are never shown to each other.
-            </p>
+            <legend>1. Who gets emails</legend>
+            <p className="portal-email-muted">Everyone ticked gets this group&apos;s private portal link, so tick only the group&apos;s own contacts.</p>
             {draft.recipients.length === 0 && <p className="portal-email-muted">No email address on file. Add one below.</p>}
             <ul className="portal-email-recipients">
               {draft.recipients.map((row) => (
@@ -715,20 +681,26 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
                     <input type="checkbox" checked={row.selected} onChange={(event) => updateRecipient(row.email, { selected: event.target.checked })} />
                     <span>{row.email}</span>
                   </label>
-                  <small>{row.onFile ? "Contact on file" : row.addedByStaff ? "Added by staff" : "No longer the contact on file"}</small>
                   {!row.onFile && (
-                    <button className="portal-email-link-button" type="button" onClick={() => removeRecipient(row.email)}>
-                      Remove
-                    </button>
+                    <>
+                      <small>{row.addedByStaff ? "Added by staff" : "No longer the contact on file"}</small>
+                      <button className="portal-email-link-button" type="button" aria-label={`Remove ${row.email}`} onClick={() => removeRecipient(row.email)}>
+                        Remove
+                      </button>
+                    </>
                   )}
                 </li>
               ))}
             </ul>
             <form className="portal-email-add" onSubmit={addRecipient} noValidate>
-              <label>
-                <span>Add another email for this booking</span>
-                <input type="email" value={newEmail} autoComplete="off" onChange={(event) => setNewEmail(event.target.value)} />
-              </label>
+              <input
+                type="email"
+                aria-label="Add another email"
+                placeholder="Add another email"
+                value={newEmail}
+                autoComplete="off"
+                onChange={(event) => setNewEmail(event.target.value)}
+              />
               <button className="secondary-dashboard-button" type="submit">
                 Add
               </button>
@@ -737,71 +709,96 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
           </fieldset>
 
           <fieldset className="portal-email-section" data-tutorial-target="portal-email-items">
-            <legend>Which items send emails</legend>
-            <p className="portal-email-muted">
-              Everything starts off. Reminders need a due date and stop when the retreat starts or the task no longer needs the guest (submitted,
-              confirmed or removed).
-            </p>
-            {state.items.length === 0 && state.documents.length === 0 && <p className="portal-email-muted">No tasks or documents assigned yet.</p>}
-            <ul className="portal-email-items">
-              {state.items.map((item) => {
-                const key = `task:${item.id}`;
-                const option = draft.options[key];
-                const staffOnly = !item.guest_action || item.guest_action === "none";
-                return (
-                  <li key={key}>
-                    <div className="portal-email-item-title">
-                      <strong>{item.title}</strong>
-                      <small>{staffOnly ? "Staff only: no guest emails" : item.due_date ? `Due ${item.due_date}` : "No due date"}</small>
-                    </div>
-                    <div className="portal-email-item-options">
-                      <label>
-                        <input type="checkbox" disabled={staffOnly} checked={option.email_assign} onChange={(event) => updateOption(key, { email_assign: event.target.checked })} />
-                        New-task notice
-                      </label>
-                      {REMINDER_OPTIONS.map((reminder) => (
-                        <label key={reminder.value} title={item.due_date ? "" : "Needs a due date"}>
-                          <input
-                            type="checkbox"
-                            disabled={staffOnly || !item.due_date}
-                            checked={option.email_reminders.includes(reminder.value)}
-                            onChange={() => toggleReminder(key, reminder.value)}
-                          />
-                          {reminder.label}
-                        </label>
-                      ))}
-                      <label>
-                        <input type="checkbox" disabled={staffOnly} checked={option.email_changes} onChange={(event) => updateOption(key, { email_changes: event.target.checked })} />
-                        Changes requested
-                      </label>
-                    </div>
-                  </li>
-                );
-              })}
-              {state.documents
-                .filter((document) => !document.uploaded_by_guest)
-                .map((document) => {
-                  const key = `document:${document.id}`;
-                  return (
-                    <li key={key}>
-                      <div className="portal-email-item-title">
-                        <strong>{document.title}</strong>
-                        <small>Shared document</small>
-                      </div>
-                      <div className="portal-email-item-options">
-                        <label>
-                          <input type="checkbox" checked={draft.options[key].email_assign} onChange={(event) => updateOption(key, { email_assign: event.target.checked })} />
-                          New-document notice
-                        </label>
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
+            <legend>2. What to email about</legend>
+            {guestItems.length === 0 && sharedDocuments.length === 0 ? (
+              <p className="portal-email-muted">Nothing to email about yet. Assign a task or document first.</p>
+            ) : (
+              <>
+                <p className="portal-email-muted">Reminders need a due date, and stop once the guest has done the task.</p>
+                <div className="portal-email-grid-scroll">
+                  <table className="portal-email-grid">
+                    <thead>
+                      <tr>
+                        <th scope="col">Task or document</th>
+                        <th scope="col">When added</th>
+                        {REMINDER_OPTIONS.map((reminder) => (
+                          <th key={reminder.value} scope="col">
+                            {reminder.label}
+                          </th>
+                        ))}
+                        <th scope="col">Changes requested</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {guestItems.map((item) => {
+                        const key = `task:${item.id}`;
+                        const option = draft.options[key];
+                        return (
+                          <tr key={key}>
+                            <th scope="row">
+                              {item.title}
+                              <small>{item.due_date ? `Due ${formatDate(item.due_date)}` : "No due date"}</small>
+                            </th>
+                            <td>
+                              <input
+                                type="checkbox"
+                                aria-label={`${item.title}: when added`}
+                                checked={option.email_assign}
+                                onChange={(event) => updateOption(key, { email_assign: event.target.checked })}
+                              />
+                            </td>
+                            {REMINDER_OPTIONS.map((reminder) => (
+                              <td key={reminder.value}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`${item.title}: ${reminder.label}`}
+                                  title={item.due_date ? undefined : "Needs a due date"}
+                                  disabled={!item.due_date}
+                                  checked={option.email_reminders.includes(reminder.value)}
+                                  onChange={() => toggleReminder(key, reminder.value)}
+                                />
+                              </td>
+                            ))}
+                            <td>
+                              <input
+                                type="checkbox"
+                                aria-label={`${item.title}: changes requested`}
+                                checked={option.email_changes}
+                                onChange={(event) => updateOption(key, { email_changes: event.target.checked })}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {sharedDocuments.map((document) => {
+                        const key = `document:${document.id}`;
+                        return (
+                          <tr key={key}>
+                            <th scope="row">
+                              {document.title}
+                              <small>Document</small>
+                            </th>
+                            <td>
+                              <input
+                                type="checkbox"
+                                aria-label={`${document.title}: when added`}
+                                checked={draft.options[key].email_assign}
+                                onChange={(event) => updateOption(key, { email_assign: event.target.checked })}
+                              />
+                            </td>
+                            <td colSpan={REMINDER_OPTIONS.length + 1} />
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </fieldset>
 
-          <fieldset className="portal-email-section portal-email-activate" data-tutorial-target="portal-email-enable">
-            <legend>Enable</legend>
+          <fieldset className="portal-email-section" data-tutorial-target="portal-email-enable">
+            <legend>3. Turn on and save</legend>
             <label className="portal-email-check">
               <input
                 type="checkbox"
@@ -809,13 +806,9 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
                 disabled={Boolean(overview?.ineligibleReason)}
                 onChange={(event) => setDraft((current) => ({ ...current, enable: event.target.checked }))}
               />
-              <strong>Enable portal emails and send welcome email</strong>
+              <strong>Send emails to this group</strong>
             </label>
-            <p className="portal-email-muted">
-              {selected.length ? `Recipients: ${selected.join(", ")}.` : "No recipient selected."} Emails on for {enabledTasks.length} task(s) and{" "}
-              {enabledDocuments.length} document(s). {getModeNote(settings.mode)} The welcome goes once per recipient; turning this off and on again
-              does not resend it.
-            </p>
+            {!active && <p className="portal-email-muted portal-email-hint">The first time, each person ticked also gets the welcome email.</p>}
             <div className="portal-email-actions">
               <button className="primary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy)} onClick={handleSave}>
                 {busy === "save" ? "Saving..." : "Save"}
@@ -832,109 +825,81 @@ export default function PortalEmailPanel({ record, emailAdmin, onClose, api = po
               )}
             </div>
             <Notice notice={notice} />
-          </fieldset>
 
-          <fieldset className="portal-email-section" data-tutorial-target="portal-email-send-now">
-            <legend>Send now</legend>
-            <p className="portal-email-muted">Goes to the saved, selected recipients and follows the current mode. Marked as manual in the history.</p>
-            <div className="portal-email-actions">
-              <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy) || Boolean(overview?.ineligibleReason)} onClick={() => handleManualSend("welcome")}>
-                {busy === "welcome" ? "Sending..." : "Resend welcome..."}
-              </button>
-              <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy) || Boolean(overview?.ineligibleReason)} onClick={() => handleManualSend("reminder")}>
-                {busy === "reminder" ? "Sending..." : "Send reminder now..."}
-              </button>
-            </div>
-          </fieldset>
-
-          <fieldset className="portal-email-section" data-tutorial-target="portal-email-preview">
-            <legend>Preview (nothing is sent)</legend>
-            <div className="portal-email-actions" role="tablist" aria-label="Email preview">
-              {[
-                ["welcome", "Welcome"],
-                ["reminder", "Reminder"],
-              ].map(([kind, label]) => (
-                <button
-                  key={kind}
-                  role="tab"
-                  aria-selected={previewKind === kind}
-                  className={previewKind === kind ? "primary-dashboard-button" : "secondary-dashboard-button"}
-                  type="button"
-                  onClick={() => setPreviewKind(kind)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {preview ? (
-              <>
-                <p>
-                  <strong>Subject:</strong> {preview.subject}
-                </p>
-                <iframe className="portal-email-preview-frame" title={`${previewKind} email preview`} sandbox="" srcDoc={preview.html} />
-              </>
-            ) : (
-              <p className="portal-email-muted">{overviewError ? "Preview unavailable." : "Loading preview..."}</p>
-            )}
-
-            <div data-tutorial-target="portal-email-upcoming">
-            <h5>Upcoming automatic emails</h5>
-            {overview?.automationBlock ? (
-              <p className="portal-email-muted">None scheduled: {overview.automationBlock}</p>
-            ) : overview?.upcoming?.length ? (
-              <ul className="portal-email-upcoming">
-                {overview.upcoming.map((entry) => (
-                  <li key={`${entry.date}-${entry.trigger}-${entry.id}-${entry.version}`}>
-                    <time>{entry.date}</time> {UPCOMING_LABELS[entry.trigger]}: {entry.title} → {entry.recipients.join(", ")}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="portal-email-muted">Nothing scheduled.</p>
-            )}
-            </div>
-          </fieldset>
-
-          <fieldset className="portal-email-section">
-            <legend>Test send</legend>
-            {testInboxes.length === 0 ? (
-              <p className="portal-email-muted">No test inboxes are allowlisted on the server, so test sends are unavailable.</p>
-            ) : (
-              <div className="portal-email-test">
-                <label>
-                  <span>Send to (server allowlist)</span>
-                  <select value={testTo} onChange={(event) => setTestTo(event.target.value)}>
-                    <option value="">Choose a test inbox</option>
-                    {testInboxes.map((email) => (
-                      <option key={email} value={email}>
-                        {email}
-                      </option>
+            {active && overview && (
+              <div className="portal-email-upcoming" data-tutorial-target="portal-email-upcoming">
+                <h5>Coming up</h5>
+                {overview.automationBlock ? (
+                  <p className="portal-email-muted">{overview.automationBlock}</p>
+                ) : overview.upcoming?.length ? (
+                  <ul>
+                    {overview.upcoming.map((entry) => (
+                      <li key={`${entry.date}-${entry.trigger}-${entry.id}-${entry.version}`}>
+                        <time dateTime={entry.date}>{formatDate(entry.date)}</time> {UPCOMING_LABELS[entry.trigger]}: {entry.title}
+                      </li>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  <span>Template</span>
-                  <select value={testTemplate} onChange={(event) => setTestTemplate(event.target.value)}>
-                    <option value="welcome">Welcome</option>
-                    <option value="update">Update / reminder</option>
-                  </select>
-                </label>
-                <label className="portal-email-check">
-                  <input type="checkbox" checked={testUseRealData} onChange={(event) => setTestUseRealData(event.target.checked)} />
-                  Use this booking&apos;s real data and private link (otherwise a synthetic sample)
-                </label>
-                <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={!testTo || Boolean(busy)} onClick={handleTestSend}>
-                  {busy === "test" ? "Sending..." : "Send test"}
-                </button>
-                {testTo && <p className="portal-email-muted">Test delivery goes only to {testTo}{settings.mode === "disabled" ? " (dry run: simulated, not sent)" : ""}.</p>}
+                  </ul>
+                ) : (
+                  <p className="portal-email-muted">Nothing scheduled.</p>
+                )}
               </div>
             )}
           </fieldset>
 
-          <fieldset className="portal-email-section" data-tutorial-target="portal-email-history">
-            <legend>History</legend>
-            <EmailHistoryList rows={state.history} onRetry={handleRetry} busy={busy} />
-          </fieldset>
+          <details className="portal-email-more">
+            <summary data-tutorial-target="portal-email-send-now-summary">Send an email now</summary>
+            <div className="portal-email-more-body" data-tutorial-target="portal-email-send-now">
+              <p className="portal-email-muted">Goes to the people ticked and saved above. You&apos;ll be asked to confirm.</p>
+              <div className="portal-email-actions">
+                <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy) || Boolean(overview?.ineligibleReason)} onClick={() => handleManualSend("reminder")}>
+                  {busy === "reminder" ? "Sending..." : "Send a reminder"}
+                </button>
+                <button className="secondary-dashboard-button" type="button" data-tutorial-guard disabled={Boolean(busy) || Boolean(overview?.ineligibleReason)} onClick={() => handleManualSend("welcome")}>
+                  {busy === "welcome" ? "Sending..." : "Resend the welcome"}
+                </button>
+              </div>
+            </div>
+          </details>
+
+          <details className="portal-email-more">
+            <summary data-tutorial-target="portal-email-preview-summary">Preview the emails</summary>
+            <div className="portal-email-more-body" data-tutorial-target="portal-email-preview">
+              <div className="portal-email-actions" role="tablist" aria-label="Email preview">
+                {[
+                  ["welcome", "Welcome"],
+                  ["reminder", "Reminder"],
+                ].map(([kind, label]) => (
+                  <button
+                    key={kind}
+                    role="tab"
+                    aria-selected={previewKind === kind}
+                    className={previewKind === kind ? "primary-dashboard-button" : "secondary-dashboard-button"}
+                    type="button"
+                    onClick={() => setPreviewKind(kind)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {preview ? (
+                <>
+                  <p>
+                    <strong>Subject:</strong> {preview.subject}
+                  </p>
+                  <iframe className="portal-email-preview-frame" title={`${previewKind} email preview`} sandbox="" srcDoc={preview.html} />
+                </>
+              ) : (
+                <p className="portal-email-muted">{overviewError ? "Preview unavailable." : "Loading preview..."}</p>
+              )}
+            </div>
+          </details>
+
+          <details className="portal-email-more">
+            <summary data-tutorial-target="portal-email-history-summary">History ({state.history.length})</summary>
+            <div className="portal-email-more-body" data-tutorial-target="portal-email-history">
+              <EmailHistoryList rows={state.history} onRetry={handleRetry} busy={busy} />
+            </div>
+          </details>
         </>
       )}
     </section>

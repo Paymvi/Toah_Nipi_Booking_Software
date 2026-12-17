@@ -91,7 +91,7 @@ for (const [role, text, expected] of [
     await ctl(`role=${role}`);
     await page.reload();
     await page.waitForSelector(".tg-launcher");
-    await start(page, "Check the sending mode and reminders");
+    await start(page, "Turn guest emails on or off");
     await waitForStep(page, "sending.mode", 30000);
     assert((await dialog(page)).includes(text) === expected, `note ${expected ? "missing" : "shown"}`);
   }, { path: "/portal-admin" });
@@ -134,20 +134,16 @@ await test("every guarded control refuses click, keyboard and script in a demo",
   for (const id of GUARDED_IN_CARD) assert((await page.locator(target(id)).count()) > 0, `${id} not exercised`);
 }, { path: "/portal-admin" });
 
-await test("mode, automatic emails and enable can't be changed in a demo", async ({ page }) => {
-  await start(page, "Check the sending mode and reminders");
+await test("the sending and automatic switches can't be changed in a demo", async ({ page }) => {
+  await start(page, "Turn guest emails on or off");
   await waitForStep(page, "sending.mode", 30000);
-  const modeBefore = await page.locator(`${target("portal-email-mode")} input:checked`).inputValue();
-  const automaticBefore = await page.getByRole("checkbox", { name: /Automatic emails/ }).isChecked();
+  const switches = ["portal-email-mode", "portal-email-automatic"].map((id) => page.locator(`${target(id)} input:visible`));
+  const read = () => Promise.all(switches.map((input) => input.isChecked()));
+  const before = await read();
 
-  await page.getByRole("radio", { name: /Live/ }).click({ force: true });
-  await page.locator(`${target("portal-email-mode")} input`).first().focus();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Space");
-  await page.getByRole("checkbox", { name: /Automatic emails/ }).click({ force: true });
+  for (const input of switches) await input.click({ force: true });
   await sleep(400);
-  assert((await page.locator(`${target("portal-email-mode")} input:checked`).inputValue()) === modeBefore, "mode moved");
-  assert((await page.getByRole("checkbox", { name: /Automatic emails/ }).isChecked()) === automaticBefore, "automatic emails changed");
+  assert((await read()).join() === before.join(), "a switch moved");
 }, { path: "/portal-admin" });
 
 await test("the fictional demo refuses writes, even paused, and only reads", async ({ page, requests }) => {

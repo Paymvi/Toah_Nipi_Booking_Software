@@ -82,6 +82,7 @@ Every path that can reach the provider (scheduled run, welcome, manual send, tes
 
 - The guest portal (anon key + portal token) has no access to any email table or function. It cannot change templates, recipients, activation or sending.
 - Staff (signed in, `can_manage_bookings()`) can read everything, edit recipients and item email options, and call the Edge Function actions.
+- The app shows one switch, **Send emails to guests**. On is the `live` mode. The `disabled` and `test` modes both show as Off, because neither emails a guest. Test mode and test sends are no longer in the app; set test mode with `update portal_email_settings set mode = 'test' where id = 1;`. The server still supports both.
 - Admins (`is_staff_admin()`) can change the mode, automatic emails, cap and templates. Templates are validated in the database too (`portal_email_template_ok`).
 - The outbox, ledger and per-booking state are written only by the Edge Function (service role).
 - Item email options are saved with the same staff update rights Portal Admin's correction actions need. If saving them fails with a permission error, review `supabase/optional/20261028000310_portal_staff_write_policies.sql`.
@@ -137,12 +138,12 @@ Each stage is a separate, approved step. No stage enables existing bookings; boo
 4. **Synthetic test (done 2026-11-05).** Create the Resend account, verify the domain (above), and set `PORTAL_EMAIL_PROVIDER`, `RESEND_API_KEY`, `PORTAL_EMAIL_WEBHOOK_SECRET` and `PORTAL_EMAIL_TEST_ALLOWLIST=<one staff inbox>`. Switch the mode to **Test**. Use **Test send** with the synthetic sample to that inbox. Check the From and Reply-To headers, the [TEST] label, mobile rendering, the plain-text part, and SPF/DKIM/DMARC pass in the message headers.
 5. **Review.** Look at the history, templates, the guest-facing wording, and this document.
 6. **Scheduler (installed and one reminder verified 2026-11-05; multi-day watch not done).** Create the Vault secrets and run `supabase/optional/20261104000110_portal_email_scheduler.sql`, still in Test mode. Watch history for a few days using a **synthetic test booking** whose only selected recipient is the allowlisted inbox.
-7. **Production pilot (approval needed).** Set `PORTAL_EMAIL_LIVE_ENABLED=true`, check the readiness list, and switch the mode to **Live** (typed confirmation). This enrolls no booking. Enable **one** pilot booking with one confirmed contact. Turn on automatic emails only after the welcome has been reviewed.
+7. **Production pilot (approval needed).** Set `PORTAL_EMAIL_LIVE_ENABLED=true`, then tick **Send emails to guests** under Guest portal emails (typed confirmation). If something is missing on the server, the reason shows under the switch. This enrolls no booking. Enable **one** pilot booking with one confirmed contact. Turn on automatic emails only after the welcome has been reviewed.
 8. Widen gradually: enable more bookings one at a time. Raise the cap only if needed.
 
 ### Kill switch and rollback
 
-- **Fastest stop (any admin, in the app):** set the mode to **Dry run**. Queued mail is cancelled immediately, and claimed mail is re-checked against the mode before sending.
+- **Fastest stop (any admin, in the app):** untick **Send emails to guests**. If the mode is `test`, the switch already shows Off, so use the SQL stop below. Queued mail is cancelled immediately, and claimed mail is re-checked against the mode before sending.
 - **Server stop (no app needed):** `supabase secrets unset PORTAL_EMAIL_LIVE_ENABLED` blocks all live sending. Unsetting `RESEND_API_KEY` blocks all sending.
 - **SQL stop:** `update portal_email_settings set mode = 'disabled';`
 - **Stop the worker:** `select cron.unschedule('portal-email-worker');`

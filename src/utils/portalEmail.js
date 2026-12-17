@@ -17,12 +17,6 @@ import { isPortalComplete } from "./portalRules.js";
   documents }, with database (snake_case) field names.
 */
 
-export const EMAIL_MODE_LABELS = Object.freeze({
-  disabled: "Dry run (no emails sent)",
-  test: "Test (allowlisted test inboxes only)",
-  live: "Live (real guest emails)",
-});
-
 export const REMINDER_OPTIONS = Object.freeze([
   { value: "7d", label: "7 days before", daysBefore: 7 },
   { value: "2d", label: "2 days before", daysBefore: 2 },

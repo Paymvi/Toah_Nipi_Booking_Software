@@ -539,7 +539,7 @@ test("finishing a topic does not finish the walkthrough, and old progress still 
 test("searching finds a topic by what it teaches", () => {
   const ids = (query) => searchTutorials(ALL_TUTORIALS, query).map((tutorial) => tutorial.id);
   assert.ok(ids("send back").includes("portal/send-back"));
-  assert.ok(ids("dry run").includes("portal/sending"));
+  assert.ok(ids("guest emails").includes("portal/sending"));
   assert.ok(ids("due date").includes("portal/due-dates"));
 });
 
@@ -564,10 +564,10 @@ test("every control that saves or sends carries the tutorial guard", () => {
   }
 
   const panel = readFileSync("src/components/PortalEmailPanel.jsx", "utf8");
-  const buttons = panel.match(/<button[^>]*onClick=\{(?:handleSave|handleTestSend|\(\) => (?:handleAutomation|handleManualSend|onRetry)[^}]*)\}/g);
+  const buttons = panel.match(/<button[^>]*onClick=\{(?:handleSave|\(\) => (?:handleAutomation|handleManualSend|onRetry)[^}]*)\}/g);
   assert.ok(buttons.length >= 6);
   buttons.forEach((button) => assert.match(button, /data-tutorial-guard/, button));
-  assert.match(panel, /aria-label="Sending mode" data-tutorial-target="portal-email-mode" data-tutorial-guard/);
+  assert.match(panel, /data-tutorial-target="portal-email-mode" data-tutorial-guard/);
   assert.match(panel, /data-tutorial-target="portal-email-automatic" data-tutorial-guard/);
 });
 

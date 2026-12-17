@@ -114,7 +114,7 @@ The guest portal's code lives in a separate repository. This project controls wh
 Yes, to the group leader. Anyone with the link can open that group's portal, so send it only to the people organising the group and never post it publicly.
 
 **Does the system email guests automatically?**
-Only if staff turn it on. Guest emails (a welcome, task notices and due-date reminders) are built in and controlled from **Guest portal emails** on the Portals page. At its last recorded check they were in Test mode with automatic emails off. [docs/portal-email/SETUP.md](docs/portal-email/SETUP.md) has the current state.
+Only if staff turn it on. Guest emails (a welcome, task notices and due-date reminders) are built in and controlled from **Guest portal emails** on the Portals page. At their last recorded check (2026-11-05) they were off for guests. [docs/portal-email/SETUP.md](docs/portal-email/SETUP.md) has the current state.
 
 **Can groups sign their contract online?**
 Not yet for real guests. Online signing is built but switched off, pending legal review. The migration and signing function were reported deployed; production staff and portal builds still need verification. Groups download, sign and upload documents instead. See [docs/portal-signing/SETUP.md](docs/portal-signing/SETUP.md).

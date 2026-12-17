@@ -6,7 +6,7 @@ import { supabase } from "../lib/supabaseClient";
   Reads and the plain staff edits (recipients, item email options,
   settings and templates for admins) use the staff session and the
   database's access rules. Anything that can send email (enable, manual
-  send, test send, retry) and previews go through the portal-email Edge
+  send, retry) and previews go through the portal-email Edge
   Function, which applies the same safety checks as the scheduled job.
 */
 
@@ -49,7 +49,8 @@ export async function loadEmailAdmin() {
 }
 
 export async function loadEmailHistory({ bookingId = null, limit = 25 } = {}) {
-  let query = supabase.from("portal_email_messages").select(HISTORY_COLUMNS).order("created_at", { ascending: false }).limit(limit);
+  // Old test sends stay in the table but aren't part of any group's history.
+  let query = supabase.from("portal_email_messages").select(HISTORY_COLUMNS).neq("trigger", "test").order("created_at", { ascending: false }).limit(limit);
   if (bookingId) query = query.eq("booking_id", bookingId);
   return check(await query) || [];
 }

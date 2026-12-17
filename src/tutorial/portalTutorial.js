@@ -54,11 +54,13 @@ const openTasks = { click: "portal-assign-tasks", until: (ctx) => ctx.visible("p
 const openDocuments = { click: "portal-assign-documents", until: (ctx) => ctx.visible("portal-doc-panel") };
 const openEmails = { click: "portal-emails", until: (ctx) => ctx.visible("portal-email-panel") };
 const openEmailCard = { click: "portal-email-summary", until: (ctx) => ctx.visible("portal-email-mode") };
+// The email screens fold occasional sections away; their headings open them.
+export const openFolded = (id) => ({ click: `${id}-summary`, until: (ctx) => ctx.visible(id) });
 const openCorrections = { click: "portal-correct", until: (ctx) => ctx.visible("portal-due-input") };
 const openReviewCorrections = { click: "portal-correct-needsReview", until: (ctx) => ctx.visible("portal-send-back") };
 const openDoneCorrections = { click: "portal-correct-completed", until: (ctx) => ctx.visible("portal-reopen") };
 
-const inPanel = (opener, steps) => steps.map((step) => ({ ...step, opens: [opener] }));
+const inPanel = (opener, steps) => steps.map((step) => ({ ...step, opens: [opener, ...(step.opens ?? [])] }));
 const inChecklist = (steps, ...openers) => steps.map((step) => ({ ...step, opens: [expandChecklist, ...openers] }));
 
 const SECTIONS = [
@@ -291,7 +293,7 @@ const SECTIONS = [
     id: "group-emails",
     group: "Reach the guest",
     title: "Set up a group's emails",
-    description: "Choose recipients, pick which items send email, and enable the group.",
+    description: "Choose who gets emails and what about, then turn the group on.",
     keywords: ["email", "recipients", "welcome", "notice", "reminder", "enable", "preview", "history"],
     steps: [
       openPortals,
@@ -307,7 +309,7 @@ const SECTIONS = [
         {
           id: "state",
           target: "portal-email-state",
-          show: "This shows the sending mode, and whether emails are On, Off, Paused or Stopped for this booking. It's also where you see if automatic emails are off for everyone.",
+          show: "This shows whether emails are On, Off, Paused or Stopped for this group. It also tells you when guest emails are off for every group.",
         },
         {
           id: "recipients",
@@ -317,35 +319,39 @@ const SECTIONS = [
         {
           id: "items",
           target: "portal-email-items",
-          show: "Everything starts off. Each task can send a New-task notice, reminders 7 days before, 2 days before or once when overdue, and a Changes requested notice. Reminders need a due date.",
+          show: "Everything starts off. Tick when each task should send an email: when added, 7 days before, 2 days before, once when overdue, or when changes are requested. Reminders need a due date.",
         },
         {
           id: "enable",
           target: "portal-email-enable",
-          show: "Ticking Enable and pressing Save, then confirming, sends the welcome email to each ticked address, following the sending mode. Turning it off and on again doesn't resend it.",
+          show: "Ticking Send emails to this group and pressing Save, then confirming, sends the welcome email to each ticked address. Turning it off and on again doesn't resend it.",
           writes: true,
           demoEffect: "enableEmails",
         },
         {
           id: "enabled",
           target: "portal-email-history",
-          show: "In this fictional dry run the welcome is recorded as Simulated, so nobody got an email. In Live mode it would be a real one.",
+          opens: [openFolded("portal-email-history")],
+          show: "Guest emails are off in this demo, so the welcome is listed as Not sent. With them on, it would be a real email.",
         },
         {
           id: "send-now",
           target: "portal-email-send-now",
-          show: "Resend welcome and Send reminder now go straight to saved recipients after you confirm, following the sending mode.",
+          opens: [openFolded("portal-email-send-now")],
+          show: "Send a reminder and Resend the welcome go straight to the saved recipients after you confirm.",
           writes: true,
         },
         {
           id: "preview",
           target: "portal-email-preview",
-          show: "Preview sends nothing, so it's a safe way to check the wording. Upcoming lists what's scheduled, or why nothing is.",
+          opens: [openFolded("portal-email-preview")],
+          show: "Preview sends nothing, so it's a safe way to check the wording.",
         },
         {
           id: "history",
           target: "portal-email-history",
-          show: "History lists this group's emails and what happened to each, such as Simulated, Blocked, Accepted by provider or Delivered.",
+          opens: [openFolded("portal-email-history")],
+          show: "History lists this group's emails and what happened to each, such as Sent, Delivered or Failed.",
         },
       ]),
     ],
@@ -354,9 +360,9 @@ const SECTIONS = [
   {
     id: "sending",
     group: "Reach the guest",
-    title: "Check the sending mode and reminders",
-    description: "What dry run, test and live mean, and when a reminder really goes out.",
-    keywords: ["email", "mode", "dry run", "test", "live", "automatic", "reminders", "timing", "templates", "settings"],
+    title: "Turn guest emails on or off",
+    description: "The main switches for every group, and when a reminder really goes out.",
+    keywords: ["email", "on", "off", "switch", "sending", "automatic", "reminders", "timing", "wording", "templates", "settings"],
     steps: [
       openPortals,
       {
@@ -370,36 +376,32 @@ const SECTIONS = [
         {
           id: "mode",
           target: "portal-email-mode",
-          show: "Dry run sends nothing and records a simulated email. Test sends only to allowlisted test inboxes. Live sends real email. Changing mode cancels queued mail, and each booking must be enabled again.",
+          show: "This is the main switch. While it's off, no guest gets an email. Turning it off cancels anything waiting to go out, and each group must be turned on again afterwards.",
           writes: true,
           adminOnly: true,
         },
         {
           id: "automatic",
           target: "portal-email-automatic",
-          show: "Automatic emails is the on/off switch for all notices and deadline reminders. Turning it on enrols no booking and sends no backlog.",
+          show: "This is the switch for all notices and due-date reminders. Turning it on adds no groups and sends nothing that was missed.",
           writes: true,
           adminOnly: true,
         },
         {
           id: "timing",
           target: "portal-email-timing",
-          show: "Reminders go out on the first scheduled run at or after 9:00 New York time. New-task and change notices wait a few minutes, so several changes share one email.",
+          show: "Reminders go out soon after 9:00 New York time. New-task and change notices wait a few minutes, so several changes share one email.",
         },
         {
           id: "all-needed",
           target: "portal-email-automatic",
-          show: "One tick isn't enough. A reminder needs: a mode that sends, Automatic emails on, the booking enabled and not paused or stopped, a ticked recipient, that reminder ticked, a due date, a task still waiting on the guest, and a retreat that hasn't started.",
-        },
-        {
-          id: "readiness",
-          target: "portal-email-readiness",
-          show: "Server readiness shows what's set up behind the scenes. Live mode also needs the server to allow it, so choosing Live here isn't enough on its own.",
+          show: "One tick isn't enough. A reminder needs: both switches here on, the group turned on and not paused or stopped, a ticked recipient, that reminder ticked, a due date, a task still waiting on the guest, and a retreat that hasn't started.",
         },
         {
           id: "templates",
           target: "portal-email-templates",
-          show: "Templates set the wording of the welcome and update emails for every group.",
+          opens: [openFolded("portal-email-templates")],
+          show: "Email wording sets what the welcome and update emails say, for every group.",
           writes: true,
           adminOnly: true,
         },
@@ -601,31 +603,32 @@ export const AUTOMATED_EMAILS_TUTORIAL = {
         show: "Then, what sends. There's no custom schedule: each task has set options. Ticking 7 days before sends a reminder a week before that task's due date.",
         example: "Submit food allergy information: 7 days before",
         learnMore:
-          "The options are New-task notice, reminders 7 days before, 2 days before or once when overdue, and Changes requested. Reminders need a due date and stop once the guest submits, the task is confirmed or removed, or the retreat starts. They go out on the first run at or after 9:00 New York time on the day.",
+          "The options are when added, 7 days before, 2 days before, once when overdue, and changes requested. Reminders need a due date and stop once the guest submits, the task is confirmed or removed, or the retreat starts. They go out on the first run at or after 9:00 New York time on the day.",
       },
       {
         id: "preview",
         target: "portal-email-preview",
+        opens: [openFolded("portal-email-preview")],
         show: "Preview shows the wording and sends nothing, so it's a safe place to check an email.",
       },
       {
         id: "save",
         target: "portal-email-enable",
-        show: "Ticking Enable and pressing Save, then confirming, does two things: it sends the welcome email now, and it schedules the ticked reminders for later. In this demo nothing is sent.",
+        show: "Ticking Send emails to this group and pressing Save, then confirming, does two things: it sends the welcome email now, and it schedules the ticked reminders for later. In this demo nothing is sent.",
         writes: true,
         demoEffect: "enableEmails",
         learnMore:
-          "Emails follow the sending mode set by an admin under Guest portal emails: Dry run records them without sending, Test sends only to test inboxes, Live sends real email. Automatic emails also has to be on there.",
+          "An admin also has to turn on Send emails to guests and Send automatic emails, under Guest portal emails at the top of the page.",
       },
       {
         id: "status",
         target: "portal-email-upcoming",
-        show: "Upcoming shows the reminder is scheduled, with its date. History at the bottom of the panel shows each email that went: this demo's welcome is marked Simulated, because nothing was really sent.",
+        show: "Coming up shows the reminder is scheduled, with its date. History at the bottom of the panel lists each email and what happened to it.",
       },
       {
         id: "turn-off",
         target: "portal-email-enable",
-        show: "To stop, Pause halts this group's emails until Resume, and anything missed isn't sent later. To turn them off for good, untick Enable and Save. The line at the top of the panel shows On, Paused or Off.",
+        show: "To stop, Pause halts this group's emails until Resume, and anything missed isn't sent later. To turn them off for good, untick Send emails to this group and Save. The line at the top of the panel shows On, Paused or Off.",
         writes: true,
       },
     ]),
