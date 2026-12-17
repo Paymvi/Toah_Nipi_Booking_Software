@@ -618,153 +618,128 @@ export default function PortalDocumentAssignmentPanel({
 
       <section className="portal-custom-document-upload" data-tutorial-target="portal-custom-upload">
         <div className="portal-custom-document-upload-heading">
-          <span className="portal-custom-document-upload-icon">
-            <FaUpload />
+          <h5>
+            Custom staff document
+          </h5>
+
+          <span>
+            Upload a file just for this group. It appears in the group leader&apos;s Documents tab.
           </span>
-
-          <div>
-            <p>
-              Custom Staff Document
-            </p>
-
-            <h5>
-              Upload a file just for this group
-            </h5>
-
-            <span>
-              The file will appear in the group leader&apos;s Documents tab. Add a note when you want to explain what the file is or what they should do with it.
-            </span>
-          </div>
         </div>
 
 
-        <div className="portal-custom-document-fields">
-          <label>
-            <span>
-              Document title
-            </span>
-
+        <div className="portal-custom-document-body">
+          <label className={`portal-custom-document-file-field${customFile ? " has-file" : ""}`}>
+            {/* Covers the whole area, so the browser handles both clicking and dropping a file. */}
             <input
-              type="text"
-              value={
-                customTitle
+              key={
+                fileInputKey
               }
-              placeholder="Example: Updated Retreat Schedule"
+              data-tutorial-guard
+              type="file"
+              accept={
+                PORTAL_STAFF_DOCUMENT_ACCEPT
+              }
               disabled={
                 isUploadingCustomDocument
               }
-              onChange={(
-                event
-              ) =>
-                setCustomTitle(
-                  event.target.value
-                )
+              onChange={
+                handleCustomFileChange
               }
             />
-          </label>
 
-          <label>
-            <span>
-              Document type
+            <span className="portal-custom-document-file-icon">
+              {customFile ? <FaFileAlt /> : <FaUpload />}
             </span>
 
-            <input
-              type="text"
-              value={
-                customDocumentType
-              }
-              placeholder="Staff Document"
-              disabled={
-                isUploadingCustomDocument
-              }
-              onChange={(
-                event
-              ) =>
-                setCustomDocumentType(
-                  event.target.value
-                )
-              }
-            />
+            <strong>
+              {customFile ? customFile.name : "Choose a file or drop it here"}
+            </strong>
+
+            <small>
+              {customFile
+                ? `${formatPortalUploadSize(customFile.size)} · click to choose a different file`
+                : "PDF, Word, Excel, PNG, JPG, HEIC, or TXT · maximum 10 MB"}
+            </small>
           </label>
-        </div>
 
 
-        <label className="portal-custom-document-file-field">
-          <span>
-            File
-          </span>
-
-          <input
-            key={
-            fileInputKey
-          }
-          data-tutorial-guard
-          type="file"
-            accept={
-              PORTAL_STAFF_DOCUMENT_ACCEPT
-            }
-            disabled={
-              isUploadingCustomDocument
-            }
-            onChange={
-              handleCustomFileChange
-            }
-          />
-
-          <small>
-            PDF, Word, Excel, PNG, JPG, HEIC, or TXT · maximum 10 MB
-          </small>
-        </label>
-
-
-        <label className="portal-custom-document-note-field">
-          <span>
-            Note for group leader
-            <em>
-              Optional
-            </em>
-          </span>
-
-          <textarea
-            value={
-              customNote
-            }
-            placeholder="Example: Please review this updated schedule before your arrival."
-            disabled={
-              isUploadingCustomDocument
-            }
-            onChange={(
-              event
-            ) =>
-              setCustomNote(
-                event.target.value
-              )
-            }
-          />
-        </label>
-
-
-        {customFile && (
-          <div className="portal-custom-document-selected-file">
-            <FaFileAlt />
-
-            <div>
-              <strong>
-                {
-                  customFile.name
-                }
-              </strong>
-
+          <div className="portal-custom-document-fields">
+            <label>
               <span>
-                {
-                  formatPortalUploadSize(
-                    customFile.size
+                Document title
+              </span>
+
+              <input
+                type="text"
+                value={
+                  customTitle
+                }
+                placeholder="Example: Updated Retreat Schedule"
+                disabled={
+                  isUploadingCustomDocument
+                }
+                onChange={(
+                  event
+                ) =>
+                  setCustomTitle(
+                    event.target.value
                   )
                 }
+              />
+            </label>
+
+            <label>
+              <span>
+                Document type
               </span>
-            </div>
+
+              <input
+                type="text"
+                value={
+                  customDocumentType
+                }
+                placeholder="Staff Document"
+                disabled={
+                  isUploadingCustomDocument
+                }
+                onChange={(
+                  event
+                ) =>
+                  setCustomDocumentType(
+                    event.target.value
+                  )
+                }
+              />
+            </label>
+
+            <label className="portal-custom-document-note-field">
+              <span>
+                Note for group leader
+                <em>
+                  Optional
+                </em>
+              </span>
+
+              <textarea
+                value={
+                  customNote
+                }
+                placeholder="Example: Please review this updated schedule before your arrival."
+                disabled={
+                  isUploadingCustomDocument
+                }
+                onChange={(
+                  event
+                ) =>
+                  setCustomNote(
+                    event.target.value
+                  )
+                }
+              />
+            </label>
           </div>
-        )}
+        </div>
 
 
         {customUploadError && (
