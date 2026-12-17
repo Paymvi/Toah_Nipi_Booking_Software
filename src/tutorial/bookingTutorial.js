@@ -68,6 +68,13 @@ const SECTIONS = [
         missing: OVERVIEW_MISSING,
       },
       {
+        id: "host",
+        target: "booking-host",
+        show: "Host is the staff member hosting this group. Choosing a name here saves straight away, and it also shows on the Staff Assignments tab and in Jobs.",
+        writes: true,
+        learnMore: "You can also choose the host on the booking form, or from the Calendar.",
+      },
+      {
         id: "stats",
         target: "booking-overview-stats",
         show: "These counts show what's recorded on the booking. A dash means nothing has been entered yet.",
@@ -120,6 +127,8 @@ const SECTIONS = [
         target: ["booking-edit-actions", "booking-form-save"],
         show:
           "Save Changes stores the edit for everyone. If someone else saved this booking first, you'll be asked to reload so nothing is overwritten. Leaving the tab discards changes.",
+        learnMore:
+          "If a group isn't coming, use Cancel at the top of the booking. The booking is kept, and Reinstate brings it back.",
       },
     ],
   },
@@ -144,6 +153,7 @@ const SECTIONS = [
         id: "summary",
         target: "housing-summary",
         show: "Booking Guests is the group's guest count. Known Assigned adds up the guests placed in buildings below, and Unassigned Guests is what's left to place. It says Unknown when a building is marked used without a number.",
+        learnMore: "Guests still without a building also show on the booking's Overview and on the Dashboard.",
         missing: HOUSING_MISSING,
       },
       {
@@ -171,12 +181,14 @@ const SECTIONS = [
         target: "housing-actions",
         show: "Edit Housing turns all of this into fields: tick Used, type guest counts, fill in rooms, and set linens. Nothing changes until Save Changes, and Cancel puts it all back. In this demo nothing is saved.",
         writes: true,
+        learnMore:
+          "Saving can also update the booking's guest count. If you house more guests than it says, it goes up to match. It only goes down if it matched the housing before. Otherwise the difference stays as Unassigned Guests.",
         missing: HOUSING_MISSING,
       },
       {
         id: "clashes",
         target: ["housing-clashes", "housing-actions"],
-        show: "Rooms are checked against other bookings and hosting on the same nights. Unavailable means someone else has that room that night, and Possible clash means room detail is missing. Saving onto a taken room asks you to confirm first.",
+        show: "Rooms are checked against other bookings and hosting on the same nights. Unavailable means someone else has that room that night, and Possible clash means room detail is missing. Saving onto a taken room, or over a building's capacity, asks you to confirm first.",
         learnMore:
           "Clashes are listed at the top of this tab, each with Open to jump to the other record. Several groups can share a building: only the same room on the same night is a clash. Open inquiries and clearly cancelled groups don't count.",
         missing: HOUSING_MISSING,

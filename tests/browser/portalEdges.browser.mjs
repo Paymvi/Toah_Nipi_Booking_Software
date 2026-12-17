@@ -294,14 +294,14 @@ await test("Checklist edits are detected", async ({ page }) => {
 }, { path: "/master-spreadsheet" });
 
 await test("the Form is only flagged once something is typed, in every tutorial", async ({ page }) => {
-  await start(page, "Use the calendars");
+  await start(page, "Use the calendar");
   await page.waitForFunction(() => /calendar|month/.test(document.querySelector(".tg-dialog")?.dataset.tutorialStep || ""));
   await page.locator(END).click();
   await sleep(300);
   await page.locator(`${target("nav-form")}`).first().click();
   await page.waitForSelector(`${target("booking-form-group-name")}`);
   await page.locator(`${target("booking-form-group-name")} input, input${target("booking-form-group-name")}`).first().fill("My own group");
-  await expectWarning(page, "Use the calendars", "the booking form");
+  await expectWarning(page, "Use the calendar", "the booking form");
   await page.getByRole("button", { name: "Start anyway" }).click();
   // The demo clicks on by itself, so any calendar step shows it started.
   await page.waitForFunction(() => /calendar|month/.test(document.querySelector(".tg-dialog")?.dataset.tutorialStep || ""));
@@ -317,7 +317,7 @@ await test("Portal choices stay safe under a demo on the same page", async ({ pa
 }, { path: "/portal-admin" });
 
 await test("work begun during a pause stops Resume until it's dealt with", async ({ page }) => {
-  await start(page, "Use the calendars");
+  await start(page, "Use the calendar");
   await waitForStep(page, "move.month-view", 30000);
   await page.locator(PAUSE).click();
   await page.locator(target("nav-form")).first().click();

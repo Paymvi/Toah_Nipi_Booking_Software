@@ -1273,12 +1273,10 @@ function GuestInquiriesScreen({
           </div>
 
           <div className="guest-request-workflow-actions">
-            {!demo && (
-              <button type="button" onClick={() => setShowAddInquiry(true)}>
-                <FaInbox />
-                Add Inquiry
-              </button>
-            )}
+            <button type="button" onClick={demo ? undefined : () => setShowAddInquiry(true)}>
+              <FaInbox />
+              Add Inquiry
+            </button>
 
             <button
               type="button"

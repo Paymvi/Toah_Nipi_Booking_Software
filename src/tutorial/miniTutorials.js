@@ -233,7 +233,7 @@ export const MINI_TUTORIALS = [
         id: "figures",
         target: "reports-figures",
         show: "Figures compare the same dates last year. Selecting one lists its records, and Back from a booking returns here.",
-        missing: "Open Season Brief with the New layout. These figures appear once stays match your settings.",
+        missing: "Open the Season Brief tab. These figures appear once stays match your settings.",
       },
     ],
   }),

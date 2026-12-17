@@ -97,7 +97,7 @@ const SECTIONS = [
       {
         id: "workflow",
         target: "inquiry-workflow-note",
-        show: "A request stays New until staff either decline it or save a booking from it. Refresh loads anything sent since the page opened.",
+        show: "A request stays New until staff either decline it or save a booking from it. Refresh loads anything sent since the page opened. Add Inquiry is for requests that came by phone, email or in person.",
       },
       openReview,
       {
@@ -258,13 +258,13 @@ const SECTIONS = [
         id: "open",
         role: "leader",
         preview: "portal-checklist",
-        show: "They open the link. There's no account or password: the link is the key. The Checklist shows each task, its due date and status. Waiting on You means it's their turn.",
+        show: "They open the link. There's no account or password: the link is the key. The Checklist shows each task, its due date and status. Needs You means it's their turn.",
       },
       {
         id: "submit",
         role: "leader",
         preview: "portal-submit",
-        show: "Depending on the task they upload a file, type an answer, or press Confirm. It then shows Needs Staff Review. Only staff can make it Complete.",
+        show: "Depending on the task they upload a file, type an answer, or press Confirm. It then shows In Review. Only staff can make it Complete.",
       },
       {
         id: "documents",
@@ -316,7 +316,7 @@ const SECTIONS = [
           id: "confirm",
           target: ["portal-confirm", "portal-item-review"],
           opens: [expandChecklist],
-          show: "Confirm marks it Complete. If it isn't right, Correct… then Send back for changes returns it to the group with a note.",
+          show: "Confirm marks it Complete. If it isn't right, Correct… then Send back for changes returns it to the group, with a note they can read in their portal.",
           writes: true,
           demoEffect: "confirmItem",
         },

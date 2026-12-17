@@ -172,6 +172,8 @@ test("both save buttons are guarded during demonstrations", () => {
   assert.match(saveRow, /<button\s+type="submit"\s+disabled=\{isSubmitting\}\s+data-tutorial-guard/);
   // Save as Draft writes too, so demonstrations block it as well.
   assert.match(saveRow, /className="draft-save-button"[\s\S]*?data-tutorial-guard/);
+  // Choosing a host in the booking header saves at once.
+  assert.match(appSource, /data-tutorial-target="booking-host" data-tutorial-guard/);
 });
 
 test("categories only include tutorials that exist", () => {

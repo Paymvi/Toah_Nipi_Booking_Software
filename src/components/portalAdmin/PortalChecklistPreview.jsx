@@ -67,7 +67,7 @@ function PortalSignDocumentChoice({ item, signing, onCorrectItem }) {
   );
 }
 
-function PortalItemCorrections({ item, onCorrectItem, signing }) {
+function PortalItemCorrections({ item, onCorrectItem, signing, isDemo }) {
   const [dueDate, setDueDate] = useState(item.dueDate || "");
   const [note, setNote] = useState("");
 
@@ -79,7 +79,7 @@ function PortalItemCorrections({ item, onCorrectItem, signing }) {
         {item.guestAction === "upload_file" && (
           signing?.available
             ? <PortalSignDocumentChoice item={item} signing={signing} onCorrectItem={onCorrectItem} />
-            : <p role="status">Sign online with: unavailable because signing fields could not be loaded. Reload this page. If this persists, ask an administrator to check the signing migration, database API schema cache and staff read permissions.</p>
+            : !isDemo && <p role="status">Sign online with: unavailable because signing fields could not be loaded. Reload this page. If this persists, ask an administrator to check the signing migration, database API schema cache and staff read permissions.</p>
         )}
 
         <label>
@@ -520,6 +520,7 @@ export default function PortalChecklistPreview({
                       item={item}
                       onCorrectItem={onCorrectItem}
                       signing={signing}
+                      isDemo={isDemo}
                     />
                   )}
                 </div>

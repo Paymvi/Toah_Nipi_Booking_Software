@@ -108,10 +108,10 @@ function GuestFormSent() {
 }
 
 const PORTAL_ROWS = [
-  ["Sign and return contract", "waiting", "Waiting on You", "Upload Signed File"],
-  ["Confirm final guest counts", "review", "Needs Staff Review", "Submitted"],
+  ["Sign and return contract", "waiting", "Needs You", "Upload Signed File"],
+  ["Confirm final guest counts", "review", "In Review", "Unconfirm"],
   ["Submit Certificate of Insurance", "complete", "Complete", "Received"],
-  ["Pay deposit", "not-started", "Not Started", "Staff Updates"],
+  ["Pay deposit", "not-started", "Pending", "Staff Updates"],
 ];
 
 function PortalHeader() {
@@ -152,14 +152,14 @@ function PortalSubmit() {
     <Frame label="A task right after the group leader submits it">
       <ul className="tg-preview-tasks">
         <li>
-          <span>Confirm final guest counts</span>
-          <Status kind="waiting">Waiting on You</Status>
+          <span>Confirm final guest counts <small>38 full-time, 5 part-time, 2 Day Use</small></span>
+          <Status kind="waiting">Needs You</Status>
           <FakeButton primary>Confirm</FakeButton>
         </li>
         <li className="tg-preview-arrow" aria-hidden="true">↓</li>
         <li>
           <span>Confirm final guest counts</span>
-          <Status kind="review">Needs Staff Review</Status>
+          <Status kind="review">In Review</Status>
           <FakeButton>Unconfirm</FakeButton>
         </li>
       </ul>
@@ -187,7 +187,7 @@ function PortalSign() {
       <ul className="tg-preview-tasks">
         <li>
           <span>Sign and return contract</span>
-          <Status kind="waiting">Waiting on You</Status>
+          <Status kind="waiting">Needs You</Status>
           <FakeButton primary>Review &amp; Sign</FakeButton>
         </li>
       </ul>
@@ -196,7 +196,7 @@ function PortalSign() {
         <li>Enter their name, then type or draw a signature</li>
         <li>Tick the agreement, then Sign document</li>
       </ol>
-      <small>Upload Paper Copy stays available. A signed task goes to Needs Staff Review like any other.</small>
+      <small>Upload Paper Copy stays available. A signed task goes to In Review like any other.</small>
     </Frame>
   );
 }

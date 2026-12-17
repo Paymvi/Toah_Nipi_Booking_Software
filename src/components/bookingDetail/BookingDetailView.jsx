@@ -130,7 +130,9 @@ The booking is kept and can be reinstated later.`;
         <div className="booking-profile-header-title">
           {!isCompactOverview && <p>Booking Profile</p>}
           <h2>{booking.organizationName}</h2>
-          <BookingHostSelect booking={booking} onSaveBooking={onSaveBooking} staffUsers={staffUsers} />
+          <div className="booking-profile-host" data-tutorial-target="booking-host" data-tutorial-guard>
+            <BookingHostSelect booking={booking} onSaveBooking={onSaveBooking} staffUsers={staffUsers} />
+          </div>
         </div>
 
         <div className="booking-profile-header-actions">

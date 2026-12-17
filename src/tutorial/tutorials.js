@@ -99,6 +99,7 @@ export const TUTORIAL_TARGETS = {
 
   "booking-profile": "Booking Profile page",
   "booking-back": "Back button",
+  "booking-host": "Host dropdown",
   "booking-tabs": "booking tabs",
   "booking-tab-edit": "Edit tab",
   "booking-tab-housing": "Housing tab",
@@ -260,6 +261,8 @@ const CREATE_BOOKING_TUTORIAL = {
       target: "booking-form-details",
       show: "These starred fields are required: the group's name (how it appears everywhere), the primary contact staff will talk to, the retreat type, and the arrival and departure dates. Departure can't be before arrival.",
       example: "Community Bible Church · Jordan Smith · Church · June 5 to June 7",
+      learnMore:
+        "Host, at the top, is the staff member hosting the group, and can be chosen later. Ticking Personal Retreat fills in the retreat type for you. Times can be typed, such as 3pm.",
     },
     {
       id: "guests",
@@ -272,6 +275,8 @@ const CREATE_BOOKING_TUTORIAL = {
       target: "booking-form-save",
       show:
         "Once the required fields are in, Save Guest Group adds the booking to the dashboard. If anything is missing, the form lists it at the top. Don't have every detail yet? Save as Draft keeps what you've entered, and Draft Bookings in the sidebar lists it until you complete it. In this demo nothing is saved.",
+      learnMore:
+        "Everything without a star is optional. In Meals, paste allergy text such as 2 nut, 1 GF and press Fill list from text, then check the rows. In Lodging & Linens, press Lodging not known yet? if you don't have it.",
     },
   ],
 };

@@ -75,7 +75,7 @@ const SECTIONS = [
       {
         id: "summary",
         target: "portal-summary",
-        show: "Portal Progress covers bookings that are going ahead, plus any group that already has tasks or documents. These tiles count groups, not tasks.",
+        show: "Portal Progress covers retreats in 2027 and later that are going ahead, plus any that already have tasks or documents. These tiles count groups, not tasks.",
       },
       {
         id: "search",
@@ -140,6 +140,8 @@ const SECTIONS = [
           id: "catalog",
           target: "portal-task-table",
           show: "Tasks come from this approved list. Guest action shows what the guest does: upload a file, submit or confirm. Staff updates means nothing for the guest to do.",
+          learnMore:
+            "Food allergies, final guest counts, the linen set list and the housing list ask the guest to type or check an answer. Once they send it, View Info on the task shows it.",
         },
         {
           id: "tick",
@@ -191,7 +193,7 @@ const SECTIONS = [
         {
           id: "custom",
           target: "portal-custom-upload",
-          show: "For a file just for this group, add a title and a file, plus an optional note. PDF, Word, Excel, PNG, JPG, HEIC or TXT, up to 10 MB.",
+          show: "For a file just for this group, choose a file or drop it here, then add a title and an optional note. PDF, Word, Excel, PNG, JPG, HEIC or TXT, up to 10 MB.",
         },
         {
           id: "standard",
@@ -390,7 +392,7 @@ const SECTIONS = [
         {
           id: "timing",
           target: "portal-email-timing",
-          show: "Reminders go out soon after 9:00 New York time. New-task and change notices wait a few minutes, so several changes share one email.",
+          show: "Reminders go out soon after 9:00 New York time. New-task and change notices go out within about half an hour, so several changes can share one email.",
         },
         {
           id: "all-needed",
@@ -469,7 +471,7 @@ const SECTIONS = [
           {
             id: "note",
             target: "portal-note",
-            show: "The note is optional, but it tells the guest what to fix.",
+            show: "The note is optional. The guest reads it on the task in their portal, so write it for them.",
             example: "Please split the total into full-time and part-time guests.",
           },
           {
@@ -486,7 +488,7 @@ const SECTIONS = [
         {
           id: "sent",
           target: "portal-item-sent-back",
-          show: "The note shows under the task. The guest only gets an email if Changes requested is ticked and the group's emails are on.",
+          show: "The note shows under the task here, and as Note from staff in the guest's portal. The guest only gets an email if Changes requested is ticked and the group's emails are on.",
         },
       ]),
     ],

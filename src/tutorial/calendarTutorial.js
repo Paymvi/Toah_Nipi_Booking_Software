@@ -107,20 +107,20 @@ const SECTIONS = [
       {
         id: "agenda",
         target: "calendar-agenda",
-        show: "This list shows every group shown this month, with dates, status and the rooms or counts from their Housing tab.",
+        show: "This list shows every group shown this month, with dates, status and the rooms or counts from their Housing tab. The Host dropdown sets who's hosting a group, and saves as soon as you choose.",
       },
       {
         id: "no-groups",
         prep: true,
         when: (ctx) => !ctx.visible("calendar-agenda-booking"),
         target: "calendar-agenda",
-        show: "There are no groups this month to open. When there are, clicking one here, or its bar on the calendar, opens its booking.",
+        show: "There are no groups this month to open. When there are, clicking one here opens its booking. Clicking its bar on the calendar lets you assign a host or open the booking.",
       },
       {
         id: "open-booking",
         when: (ctx) => ctx.visible("calendar-agenda-booking"),
         target: "calendar-agenda-booking",
-        show: "Clicking a group here, or its bar on the calendar, opens its booking. I'll open the first one.",
+        show: "Clicking a group here opens its booking. Clicking its bar on the calendar offers two choices: assign a host, or open the booking. I'll open the first one here.",
         done: (ctx) => ctx.visible("booking-back"),
         demoClick: true,
       },

@@ -49,7 +49,10 @@
   opacity: 0.6;
 }
 
-.booking-profile-header-title .host-select {
+/* Only as wide as the pill, so the tutorial highlights just the dropdown. */
+.booking-profile-host {
+  width: fit-content;
+  max-width: 100%;
   margin-top: 0.5rem;
 }
 

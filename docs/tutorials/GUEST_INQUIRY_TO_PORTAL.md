@@ -2,7 +2,7 @@
 
 A Tutorial Gnome walkthrough for staff training. It follows one fictional group, **Community Bible Church** (contact Jordan Smith), from the public booking form to staff follow-up in Portal Progress. Every step says whose action it is.
 
-- **Where to find it:** the gnome's library, first in the list. Its six sections are also listed under **Individual topics**, so each one can be replayed on its own.
+- **Where to find it:** the gnome's library, last in the list. Its six sections are also listed under **Individual topics**, so each one can be replayed on its own.
 - **Code:** [src/tutorial/inquiryJourneyTutorial.js](../../src/tutorial/inquiryJourneyTutorial.js) (steps), [src/tutorial/inquiryDemo.js](../../src/tutorial/inquiryDemo.js) (fictional requests), [src/tutorial/JourneyPreview.jsx](../../src/tutorial/JourneyPreview.jsx) (previews of the group leader's screens).
 - **Tests:** `npm test` (the "From Guest Inquiry to Guest Portal" block in [tests/tutorialGnome.test.js](../../tests/tutorialGnome.test.js)); browser checks in [tests/browser/journeyRuns.browser.mjs](../../tests/browser/journeyRuns.browser.mjs) and [journeyEdges.browser.mjs](../../tests/browser/journeyEdges.browser.mjs).
 
@@ -13,14 +13,14 @@ A Tutorial Gnome walkthrough for staff training. It follows one fictional group,
 | 1 | Group leader | Fills in the public **Group Retreat Form** and presses **Submit Group Form**. Required: group name, primary contact, email, phone, arrival and departure dates, estimated total guests. There is no lodging or retreat type question. | `Guest_Booking_Form/src/formLogic.js` `validateForm`, `src/App.jsx` |
 | 2 | Group leader | Sees "Thank you for reaching out… This submission does not create a confirmed reservation." | `Guest_Booking_Form/src/App.jsx` success screen |
 | 3 | System | `submit-guest-inquiry` inserts a `guest_inquiries` row with `status: "pending"`. **No email** is sent to staff or the group. | `supabase/functions/submit-guest-inquiry/index.ts` |
-| 4 | Staff | **Guest Inquiries** (sidebar) shows New Requests, Converted and Declined. **Review** opens the request. Replies happen outside the app (copy buttons for email and phone). | `src/pages/GuestInquiriesView.jsx` |
+| 4 | Staff | **Guest Inquiries** (sidebar) shows New Requests, Converted and Declined. **Add Inquiry** records a request that came by phone, email or in person. **Review** opens the request. Replies happen outside the app (copy buttons for email and phone). | `src/pages/GuestInquiriesView.jsx` |
 | 5 | Staff | Either **Decline Inquiry → Confirm Decline** (status `declined`, optional reason, no email), or **Open Prefilled Booking Form**, which only opens `/form` with the request copied in. | `GuestInquiriesView.jsx`, `src/services/guestInquiryService.js` |
 | 6 | Staff | Checks the form (Retreat Type is blank; lodging is not on the guest form) and presses **Save Guest Group**. **This is the moment the booking exists.** A new staff booking is saved with status **Confirmed**; there is no separate confirmation step and nothing is sent to the group. | `src/pages/CreateBooking.jsx` (status comment cites Q-007, Q-015) |
 | 7 | System | The request is marked `converted` with `converted_booking_id`; the booking keeps `rentalFormDetails.sourceInquiryId`. If marking fails, the form shows a warning with a retry, and Guest Inquiries offers **Mark converted to this booking**. | `src/pages/Dashboard.jsx` `handleBookingCreated`, `src/services/guestInquiryConversion.js` |
 | 8 | System | The booking gets its portal token from the database column default when inserted. | `docs/SECURITY_AND_ACCESS.md`, `src/docs/SQL_SETUP.md` (see limits below) |
-| 9 | Staff | In **Portals** (Portal Progress), assigns tasks and documents, then shares the link: **Copy Link** (manual, nothing sent) or **Emails → Enable → Save** (sends the welcome email, following the sending mode). Links are `https://toah-nipi-portal.vercel.app/?portal=<token>` when `VITE_GUEST_PORTAL_BASE_URL` is set to that address. | `src/pages/PortalAdminView.jsx`, `src/components/portalAdmin/`, `src/components/PortalEmailPanel.jsx`, `src/utils/portalRules.js` |
-| 10 | Group leader | Opens the link (no account). Checklist rows show Not Started, Waiting on You, Needs Staff Review or Complete. They upload a file, type an answer, or press **Confirm**; the task moves to Needs Staff Review. The Documents section, below the checklist, lists shared files. **Review & Sign** appears only where staff chose a PDF for that task and signing is on for that booking (off by default). | `Toah_Nipi_Portal/src/App.jsx`, `src/signing.jsx`, `docs/portal-signing/SETUP.md` |
-| 11 | Staff | Portal Progress puts Needs Review first. **Confirm** makes a task Complete; **Correct… → Send back for changes** returns it. No email reaches staff when a group submits. Progress: Complete = 1, Needs Review = ½. | `src/components/portalAdmin/PortalChecklistPreview.jsx`, `src/utils/portalRules.js`, `docs/STAFF_EMAIL_NOTIFICATIONS_PROPOSAL.md` (proposal only) |
+| 9 | Staff | In **Portals** (Portal Progress), assigns tasks and documents, then shares the link: **Copy Link** (manual, nothing sent) or **Emails → Send emails to this group → Save** (sends the welcome email, once an admin has turned on Send emails to guests). Links are `https://toah-nipi-portal.vercel.app/?portal=<token>` when `VITE_GUEST_PORTAL_BASE_URL` is set to that address. | `src/pages/PortalAdminView.jsx`, `src/components/portalAdmin/`, `src/components/PortalEmailPanel.jsx`, `src/utils/portalRules.js` |
+| 10 | Group leader | Opens the link (no account). Checklist rows show Not Started, Pending (staff-only tasks), Needs You, In Review or Complete. They upload a file, type an answer, or press **Confirm**; the task moves to In Review. The Documents section, below the checklist, lists shared files. **Review & Sign** appears only where staff chose a PDF for that task and signing is on for that booking (off by default). | `Toah_Nipi_Portal/src/App.jsx`, `src/signing.jsx`, `docs/portal-signing/SETUP.md` |
+| 11 | Staff | Portal Progress puts Needs Review first. **Confirm** makes a task Complete; **Correct… → Send back for changes** returns it, and the guest sees the note as "Note from staff". No email reaches staff when a group submits. Progress: Complete = 1, Needs Review = ½. | `src/components/portalAdmin/PortalChecklistPreview.jsx`, `src/utils/portalRules.js`, `docs/STAFF_EMAIL_NOTIFICATIONS_PROPOSAL.md` (proposal only) |
 
 ### What "confirmation" means here
 
@@ -28,7 +28,7 @@ Four different things, which the tutorial keeps apart:
 
 1. **Submitting the public form** confirms nothing. The guest's own screen says so.
 2. **Saving the prefilled booking form** creates a booking whose status is already **Confirmed**. Staff do not confirm it again later, and the group is not told automatically.
-3. **The group leader's Confirm button** in the portal submits a task for review (Needs Staff Review). It is not a booking confirmation.
+3. **The group leader's Confirm button** in the portal submits a task for review (In Review). It is not a booking confirmation.
 4. **The staff Confirm button** in Portal Progress marks one portal task Complete.
 
 ## How ownership is shown
