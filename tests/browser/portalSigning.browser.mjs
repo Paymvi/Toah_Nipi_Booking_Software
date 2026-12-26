@@ -4,8 +4,11 @@ import { APP, ctl, launch, writes } from "./harness.mjs";
 
 const session = await launch();
 const { page } = session;
+// Stands in for the guest portal, which serves the ready-made documents.
+await page.route("http://localhost:5999/documents/**", (route) =>
+  route.fulfill({ contentType: "application/pdf", headers: { "access-control-allow-origin": "*" }, body: "%PDF-1.7 fictional" }));
 try {
-  for (const mode of ["off", "test", "error", "schema", "noPdf"]) {
+  for (const mode of ["off", "test", "error", "schema", "noPdf", "shared"]) {
     await ctl(`reset=1&signing=${mode}`);
     await page.goto(APP + "/portal-admin", { waitUntil: "domcontentloaded", timeout: 60000 });
     const correction = page.locator(".portal-item-corrections").filter({ has: page.getByText("Due date", { exact: true }) }).first();
@@ -21,9 +24,9 @@ try {
     const select = correction.getByLabel("Sign online with");
     await select.waitFor();
     if (mode === "noPdf") {
-      await correction.getByText(/Upload the PDF under Assign Documents/).waitFor();
+      await correction.getByText(/Share a PDF under Assign Documents/).waitFor();
       assert.equal(await select.locator("option").count(), 1);
-      console.log("PASS no eligible PDF explains custom upload");
+      console.log("PASS no eligible PDF explains what to share");
       continue;
     }
     if (mode === "off") await correction.getByText(/Online signing is off for this booking/).waitFor();
@@ -34,6 +37,8 @@ try {
     await page.waitForFunction(() => document.body.textContent.includes("Sign online:"));
     assert.ok((await writes()).some((w) => w.includes('"sign_document_id":"d1"')));
     assert.ok(!(await writes()).some((w) => w.includes("portal_signing_settings")));
+    const copied = (await writes()).filter((w) => w.includes("/storage/v1/object/portal-uploads/") || w.includes('"storage_path"'));
+    assert.equal(copied.length, mode === "shared" ? 2 : 0, copied.join("\n"));
     console.log(`PASS staff PDF linking: ${mode}`);
   }
   assert.deepEqual(session.requests.filter((r) => r.startsWith("BLOCKED")), []);

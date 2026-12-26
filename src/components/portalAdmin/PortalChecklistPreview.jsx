@@ -45,7 +45,7 @@ function PortalSignDocumentChoice({ item, signing, onCorrectItem }) {
         </select>
       </label>
       {choices.length === 0 && (
-        <small>Upload the PDF under Assign Documents (custom upload) first. Only PDFs can be signed online.</small>
+        <small>Share a PDF under Assign Documents first, ready-made or uploaded. Only PDFs can be signed online.</small>
       )}
       <small role="status">{!signing.settings
         ? "Signing settings could not be read. You can prepare this task, but guest availability is unknown. Reload; if this persists, ask an administrator to check active staff access and the signing settings row."

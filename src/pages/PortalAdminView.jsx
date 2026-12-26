@@ -24,6 +24,7 @@ import {
 import {
   buildPortalUrl,
   getPortalBaseUrl,
+  getReadyMadeDocumentUrl,
   PORTAL_BASE_URL_MISSING_MESSAGE,
   portalItemHasGuestSubmission,
 } from "../utils/portalRules";
@@ -34,6 +35,7 @@ import {
   reopenPortalItem,
   requestPortalItemChanges,
   setPortalItemSignDocument,
+  storeReadyMadeDocument,
 } from "../services/portalCorrections";
 
 import {
@@ -687,6 +689,14 @@ function PortalAdminScreen({
       } else if (action === "reopen") {
         await reopenPortalItem(supabase, item);
       } else if (action === "signDocument") {
+        const document = record.documents.find(({ id }) => id === payload.documentId);
+        if (document && !document.storagePath) {
+          await storeReadyMadeDocument(supabase, document, {
+            url: getReadyMadeDocumentUrl(document.fileName),
+            bucket: PORTAL_UPLOAD_BUCKET,
+            storagePath: buildStaffPortalDocumentStoragePath(record.portalToken, document.id, document.fileName),
+          });
+        }
         await setPortalItemSignDocument(supabase, item, payload.documentId);
       } else if (action === "remove") {
         if (

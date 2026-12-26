@@ -170,6 +170,35 @@ export async function setPortalItemSignDocument(client, item, documentId) {
   return requireOneRow(data, CHANGED_MESSAGE);
 }
 
+/*
+  A ready-made document lives in the guest portal, where portal-sign cannot
+  read it. Copy it into the booking's Storage folder and record the path, so
+  it can be signed. Safe to repeat: a copy left by a failed try is reused.
+*/
+export async function storeReadyMadeDocument(client, document, { url, bucket, storagePath }) {
+  if (!url || !storagePath) {
+    throw new Error("This document cannot be prepared for signing: the guest portal address or this booking's portal link is missing.");
+  }
+  const response = await fetch(url).catch(() => null);
+  const file = response?.ok ? await response.blob() : null;
+  if (!file || (await file.slice(0, 5).text()) !== "%PDF-") {
+    throw new Error(`"${document.title}" could not be loaded from the guest portal, so nothing was changed. Try again, or upload the PDF under Assign Documents → Custom staff document.`);
+  }
+
+  const { error: uploadError } = await client.storage
+    .from(bucket)
+    .upload(storagePath, file, { cacheControl: "3600", contentType: "application/pdf", upsert: false });
+  if (uploadError && String(uploadError.statusCode) !== "409") throw uploadError;
+
+  const { data, error } = await client
+    .from("portal_documents")
+    .update({ storage_path: storagePath })
+    .eq("id", document.id)
+    .select("id");
+  if (error) throw error;
+  requireOneRow(data, "Nothing was changed: the document is no longer shared, or your account cannot edit portal documents. Reload and try again.");
+}
+
 // Staff-shared documents only; the stored file is left in Storage.
 export async function removePortalDocument(client, document) {
   if (document.uploadedByGuest) {

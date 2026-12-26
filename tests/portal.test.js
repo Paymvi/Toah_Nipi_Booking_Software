@@ -8,6 +8,7 @@ import {
   getDueDateWarning,
   getPortalProgress,
   getReopenedPortalItemStatus,
+  getSignableDocuments,
 } from "../src/utils/portalRules.js";
 import {
   changePortalItemDueDate,
@@ -16,6 +17,7 @@ import {
   removePortalItem,
   reopenPortalItem,
   requestPortalItemChanges,
+  storeReadyMadeDocument,
 } from "../src/services/portalCorrections.js";
 
 test("needs review counts half; confirmation completes the item", () => {
@@ -83,6 +85,11 @@ function fakePortal({ items = [], documents = [], removedTable = true, moveFails
           if (moveFails) return { error: { message: "not allowed" } };
           files.delete(from);
           files.add(to);
+          return { error: null };
+        },
+        upload: async (path) => {
+          if (files.has(path)) return { error: { statusCode: "409", message: "The resource already exists" } };
+          files.add(path);
           return { error: null };
         },
       }),
@@ -220,4 +227,26 @@ test("before the migration, inserts still work without request ids", async () =>
   await insertPortalRowsOnce(client, "portal_documents", [{ client_request_id: "req-1", booking_id: "b1" }], "id");
   assert.equal(client.tables.portal_documents.length, 1);
   assert.equal("client_request_id" in client.tables.portal_documents[0], false);
+});
+
+test("a ready-made PDF is copied into Storage before it is linked for signing", async (t) => {
+  const document = { id: "d1", title: "Campus Map", fileName: "Map.pdf", storagePath: "" };
+  assert.deepEqual(getSignableDocuments([document, { fileName: "Form.docx" }, { fileName: "a.pdf", uploadedByGuest: true }]), [document]);
+
+  const client = fakePortal({ documents: [{ id: "d1" }] });
+  const target = { url: "https://portal.example/documents/Map.pdf", bucket: "b", storagePath: "tok/staff-documents/d1/Map.pdf" };
+
+  // A dev server or host may answer a missing file with an HTML page and status 200.
+  for (const response of [new Response("<!doctype html>"), new Response("", { status: 404 })]) {
+    t.mock.method(globalThis, "fetch", async () => response);
+    await assert.rejects(storeReadyMadeDocument(client, document, target), /could not be loaded/);
+  }
+  assert.equal(client.files.size, 0);
+  assert.equal(client.tables.portal_documents[0].storage_path, undefined);
+
+  t.mock.method(globalThis, "fetch", async () => new Response("%PDF-1.7 fictional"));
+  await storeReadyMadeDocument(client, document, target);
+  await storeReadyMadeDocument(client, document, target); // a retry reuses the copy
+  assert.deepEqual([...client.files], [target.storagePath]);
+  assert.equal(client.tables.portal_documents[0].storage_path, target.storagePath);
 });

@@ -47,7 +47,7 @@ const PORTAL_DOCUMENT_OPTIONS = [
     id: "intervarsity-policy-information-form",
     title: "InterVarsity Policy Information Form",
     fileName:
-      "2026 Toah Nipi CRC InterVarsity Policy Information Form-rev. 8.26.docx",
+      "2026 Toah Nipi CRC InterVarsity Policy Information Form-rev. 8.26.pdf",
     documentType: "Policy Form",
     audience: "intervarsity",
   },

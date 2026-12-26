@@ -21,6 +21,13 @@ export function getPortalBaseUrl() {
   return (configured || "http://localhost:5173").replace(/\/$/, "");
 }
 
+// Matches the guest portal's vite.config.js, which publishes its documents
+// folder unhashed; the build turns "&" in a file name into "_".
+export function getReadyMadeDocumentUrl(fileName) {
+  const baseUrl = getPortalBaseUrl();
+  return baseUrl && `${baseUrl}/documents/${encodeURIComponent(fileName.replaceAll("&", "_"))}`;
+}
+
 export function buildPortalUrl(portalToken) {
   const baseUrl = getPortalBaseUrl();
 
@@ -85,13 +92,13 @@ export function portalItemHasGuestSubmission(item) {
 
 /*
   Online signing: staff link an upload task to one of the booking's
-  staff-shared PDFs. Only PDFs stored in Storage can be signed.
+  staff-shared PDFs. One without a storagePath is a ready-made document that
+  lives in the guest portal; it is copied into Storage when staff choose it.
 */
 export function getSignableDocuments(documents = []) {
   return documents.filter(
     (document) =>
       !document.uploadedByGuest &&
-      document.storagePath &&
       /\.pdf$/i.test(document.fileName || "")
   );
 }

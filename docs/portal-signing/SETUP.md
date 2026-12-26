@@ -6,7 +6,7 @@ Guests can sign a staff-uploaded PDF in the portal instead of printing, signing 
 
 ## How it works
 
-1. Staff upload the PDF for the booking (Assign Documents → custom upload), then on the task choose **Correct… → Sign online with → \<the PDF\> → Save signing choice**. Only upload tasks and PDFs can be used. **Upload Paper Copy** stays available to the guest.
+1. Staff share the PDF with the booking under **Assign Documents** (a ready-made document or a custom upload), then on the task choose **Correct… → Sign online with → \<the PDF\> → Save signing choice**. Only upload tasks and PDFs can be used. **Upload Paper Copy** stays available to the guest.
 2. The guest clicks **Review & Sign**, opens the document, enters their name (and organization and title when signing for a group), chooses **Type my name** (default) or **Draw my signature**, ticks the agreement (and the authority statement for a group) and clicks **Sign document**.
 3. The `portal-sign` function checks the portal link, the task, the linked document and the exact file the guest was shown, then:
    - saves a copy of the original PDF and a signed copy (original pages unchanged plus one signature page) in the private `portal-signed` bucket;
@@ -18,11 +18,11 @@ Booking status and the contract-returned date are never changed by signing.
 
 ### Finding the staff control and diagnosing absence
 
-Click **Portals** in the staff sidebar (`/portal-admin`; page heading **Portal View**), find the booking, and expand **Correct…** on its upload task (for example **Sign and return contract**). **Sign online with** is a dropdown inside that menu; it is not in Assign Documents. Upload the booking's PDF under **Assign Documents** first, then choose it and click **Save signing choice**.
+Click **Portals** in the staff sidebar (`/portal-admin`; page heading **Portal View**), find the booking, and expand **Correct…** on its upload task (for example **Sign and return contract**). **Sign online with** is a dropdown inside that menu; it is not in Assign Documents. Share the PDF under **Assign Documents** first, then choose it and click **Save signing choice**.
 
 - Global signing being off does **not** hide or prevent staff preparation. Neither does `agreement_approved=false`. The control explains that guests still use paper upload. A booking on the test list is eligible for testing while the global switch remains off; draft agreement approval does not block those tests in the current server implementation.
 - Task status does not hide the staff control, including Needs Review and completed tasks. Guests can only start signing while their upload task is open. Reopen completed tasks through the usual correction flow if another submission is needed.
-- Non-upload tasks have no signing dropdown. Eligible documents are staff-shared files with a Storage path and a filename ending in `.pdf` (case insensitive). Catalog links, guest uploads and other file types are excluded. No matching PDFs leaves the dropdown visible with upload instructions.
+- Non-upload tasks have no signing dropdown. Eligible documents are staff-shared files with a filename ending in `.pdf` (case insensitive). Guest uploads and other file types are excluded. Saving a ready-made document copies its PDF from the guest portal (`/documents/<file name>`, set in the portal's `vite.config.js`) into the booking's folder in `portal-uploads`; later changes to the portal's file don't change that copy. The portal build with that setting must be live first. No matching PDFs leaves the dropdown visible with upload instructions.
 - Saving requires an active `admin` or `staff` account (`can_manage_bookings()` database policy). The dropdown itself has no role-specific hiding rule. An account without edit permission gets a failed-save message; it does not silently succeed. The tutorial demo does not save real signing choices.
 - The overview requests `sign_document_id`, document `storage_path` and signature metadata. An older schema falls back to a basic overview. The updated app explains unavailable signing fields and retries discovery on **Refresh**. A settings read error or missing settings row now shows an explanation while leaving staff preparation available when the signing fields loaded.
 - Before this fix, a failed or empty settings read silently hid the control. A schema fallback also stayed cached until a full page reload. These are confirmed code issues; they do not establish which condition occurred in production. An older deployed staff build can also lack the feature entirely.

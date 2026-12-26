@@ -87,7 +87,8 @@ createServer((req, res) => {
       }
       if (p.has("signing")) {
         signing = p.get("signing");
-        bookings[0].portal_documents[0].storage_path = signing === "noPdf" ? null : "fictional/staff-documents/sample.pdf";
+        bookings[0].portal_documents[0].storage_path = ["noPdf", "shared"].includes(signing) ? null : "fictional/staff-documents/sample.pdf";
+        if (signing === "noPdf") bookings[0].portal_documents[0].file_name = "Form.docx";
       }
       if (p.get("empty")) bookings = [];
       if (p.get("noportal")) bookings = bookings.map((booking) => ({ ...booking, portal_checklist_items: [], portal_documents: [] }));
@@ -121,6 +122,11 @@ createServer((req, res) => {
     if (path === "/rest/v1/portal_signing_settings") {
       if (signing === "error") return send(res, 403, { code: "42501", message: "fictional denied" });
       return send(res, 200, signing ? { enabled: false, test_booking_ids: signing === "test" ? ["b1"] : [], agreement_approved: false } : null);
+    }
+    if (path === "/rest/v1/portal_documents" && req.method === "PATCH" && signing) {
+      const row = allDocuments().find((document) => `eq.${document.id}` === url.searchParams.get("id"));
+      if (row) Object.assign(row, JSON.parse(body));
+      return send(res, 200, row ? [{ id: row.id }] : []);
     }
     if (path === "/rest/v1/portal_checklist_items" && req.method === "PATCH" && signing) {
       const id = url.searchParams.get("id")?.replace(/^eq\./, "");
